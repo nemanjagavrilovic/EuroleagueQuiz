@@ -139,3 +139,9 @@ h1 span { display: inline-block; margin-left: .15em; color: #ff8a32; }
   .playbook { flex: auto; padding: 0; }
   .playbook > img { width: 180px; margin-bottom: 12px; }
 }
+:host .nickname-invitation { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 18px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); }
+:host .nickname-invitation > div { flex: 1 1 220px; }
+:host .nickname-invitation strong { font-size: 14px; color: var(--text); }
+:host .nickname-invitation p { margin: 4px 0 0; font-size: 12px; color: var(--text-secondary); }
+:host .nickname-invitation a { padding: 10px 12px; border: 1px solid var(--accent); border-radius: 8px; color: var(--accent); font-size: 12px; font-weight: 700; text-decoration: none; }
+:host .nickname-invitation button { width: 36px; min-height: 36px; padding: 0; border: 0; background: transparent; color: var(--text-secondary); cursor: pointer; font-size: 22px; }

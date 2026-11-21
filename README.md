@@ -91,3 +91,26 @@ Before changing the database model, inspect real provider responses without writ
 ```
 
 The script saves raw responses and a shape summary under `api-samples`. It calls only the read-only season, clubs, and club-people endpoints.
+
+## Public nicknames
+
+Registration and Profile support an optional nickname in the Angular and Flutter
+apps. A nickname becomes the public display name, including on leaderboards.
+Without a nickname, existing users keep their first and last name. Clearing it
+restores that full name. Account IDs, scores, email and sign-in methods stay the
+same. Nicknames use 3–20 letters, numbers or underscores and are unique regardless
+of capitalization. Logically deleted accounts retain their nickname.
+
+Apply the `20261121141817_UserNicknames` migration manually to the intended
+PostgreSQL database before starting the updated API. It adds two nullable columns
+and a unique index; existing user and score rows are preserved.
+
+```powershell
+dotnet ef database update --project EuroleagueQuiz.Infrastructure --startup-project EuroleagueQuiz.Api
+```
+
+The existing registration/profile endpoints accept `nickname`. Profile requests
+that omit it (or send null) preserve the saved nickname for older clients; sending
+an empty string clears it. Auth responses include the optional nickname alongside
+the derived `displayName`. The database unique index also protects simultaneous
+claims, returning a readable error if another user wins the nickname.

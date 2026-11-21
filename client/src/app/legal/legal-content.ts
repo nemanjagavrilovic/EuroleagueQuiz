@@ -16,8 +16,8 @@ export const legalDetails = {
   operator: 'Nemanja Gavrilovic',
   country: 'Serbia',
   email: 'pickandrollquiz@gmail.com',
-  updated: '18 November 2026',
-  updatedIso: '2026-11-18'
+  updated: '21 November 2026',
+  updatedIso: '2026-11-21'
 };
 
 export const privacyPolicy: LegalDocument = {
@@ -35,7 +35,7 @@ export const privacyPolicy: LegalDocument = {
       id: 'information', title: 'Information we collect',
       paragraphs: ['The information involved depends on whether you play as a guest, create an account, or contact us.'],
       items: [
-        'Account information: first name, last name, email address, optional phone number, account identifiers, confirmation status, and account creation and sign-in dates. Portal passwords are stored as password hashes, rather than readable passwords.',
+        'Account information: first name, last name, optional public nickname, email address, optional phone number, account identifiers, confirmation status, and account creation and sign-in dates. Portal passwords are stored as password hashes, rather than readable passwords.',
         'Google sign-in information: the Google account identifier, email address and name Google provides to sign you in or create your account. We do not receive your Google password.',
         'Game information: guest or account identifiers, daily challenges, submitted answers, progress, timing, results and scores needed to run games and calculate rankings.',
         'Messages: your name, email address, subject and message when you use the contact form or email us.',
@@ -57,9 +57,9 @@ export const privacyPolicy: LegalDocument = {
     {
       id: 'public-information', title: 'What other players can see',
       paragraphs: [
-        'Ranked play is public. Leaderboards show your display name, rank and points. Your display name is currently formed from your first and last name, so these names can be visible to other visitors and may be indexed by search engines.',
+        'Ranked play is public. Leaderboards show your display name, rank and points. Your display name is your nickname when one is set, otherwise your first and last name. This public name can be visible to other visitors and may be indexed by search engines.',
         'Your email address, optional phone number, password details and private contact messages are not displayed on public leaderboards. Guest scores are not included in the ranked leaderboard.',
-        'You can update your first name, last name and optional phone number on your profile. Contact us if you need help with information you cannot change there.'
+        'You can update your first name, last name, optional nickname and optional phone number on your profile. Contact us if you need help with information you cannot change there.'
       ]
     },
     {
@@ -158,7 +158,7 @@ export const termsOfUse: LegalDocument = {
       paragraphs: [
         'Provide accurate account information and keep your login credentials private. Email registration requires confirmation. Google sign-in uses your selected Google account. Your phone number is optional.',
         'You are responsible for activity you authorise through your account. Let us know promptly if you suspect unauthorised access. Do not impersonate another person, share an account to manipulate rankings or create multiple accounts to gain extra ranked attempts.',
-        'Your display name is currently your first and last name. When you play ranked games, that name can be publicly shown with your rank and points. The Privacy Policy explains how account and game information is handled.'
+        'Your display name is your nickname if one is set, otherwise your first and last name. When you play ranked games, that name can be publicly shown with your rank and points. The Privacy Policy explains how account and game information is handled.'
       ]
     },
     {

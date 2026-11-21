@@ -26,6 +26,11 @@
         <label>First name<input formControlName="firstName" autocomplete="given-name" maxlength="50" placeholder="First name"></label>
         <label>Last name<input formControlName="lastName" autocomplete="family-name" maxlength="50" placeholder="Last name"></label>
       </div>
+      <label *ngIf="mode() === 'register'" for="register-nickname">Nickname (optional)
+        <input id="register-nickname" formControlName="nickname" autocomplete="nickname" maxlength="20" placeholder="Your public name" aria-describedby="register-nickname-note register-nickname-error" [attr.aria-invalid]="form.controls.nickname.touched && form.controls.nickname.invalid">
+        <small id="register-nickname-note" class="password-hint">Shown on leaderboards. Leave blank to use your first and last name.</small>
+        <small id="register-nickname-error" class="password-hint" *ngIf="form.controls.nickname.touched && form.controls.nickname.invalid">{{ nicknameError }}</small>
+      </label>
       <label *ngIf="mode() === 'register'">Phone number (optional)<input formControlName="phoneNumber" type="tel" autocomplete="tel" maxlength="30" placeholder="+381 60 123 4567"></label>
       <label *ngIf="(mode() !== 'setup' && mode() !== 'temporary') || !message()">Email<input formControlName="email" type="email" autocomplete="email" placeholder="you@example.com" [readOnly]="mode() === 'setup' || mode() === 'temporary'"></label>
       <label *ngIf="mode() === 'login' || mode() === 'register' || mode() === 'reset' || ((mode() === 'setup' || mode() === 'temporary') && !message())">{{ mode() === 'temporary' ? 'New password' : 'Password' }}<input formControlName="password" type="password" [autocomplete]="mode() === 'login' ? 'current-password' : 'new-password'" placeholder="At least 8 characters" maxlength="128"></label>
@@ -36,7 +41,7 @@
           <input id="accept-terms" formControlName="acceptTerms" type="checkbox" required [attr.aria-invalid]="form.controls.acceptTerms.touched && form.controls.acceptTerms.invalid ? 'true' : null" aria-describedby="registration-privacy">
           <label for="accept-terms">I agree to the <a routerLink="/terms" target="_blank" rel="noopener">Terms of Use</a>.</label>
         </div>
-        <p id="registration-privacy" class="legal-note">Read our <a routerLink="/privacy" target="_blank" rel="noopener">Privacy Policy</a>. Your first and last name appear as your display name on public leaderboards when you play ranked. Optional tracking is controlled separately in Cookie settings.</p>
+        <p id="registration-privacy" class="legal-note">Read our <a routerLink="/privacy" target="_blank" rel="noopener">Privacy Policy</a>. Your nickname, or your first and last name if no nickname is set, appears on public leaderboards when you play ranked. Optional tracking is controlled separately in Cookie settings.</p>
       </div>
       <p class="form-error" *ngIf="error()" role="alert">{{ error() }}</p>
       <p class="form-success" *ngIf="message()" role="status">{{ message() }}</p>

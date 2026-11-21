@@ -32,6 +32,9 @@ public sealed class EuroleagueDbContext : IdentityDbContext<ApplicationUser, Ide
             entity.Property(x => x.DisplayName).HasMaxLength(101).IsRequired();
             entity.Property(x => x.FirstName).HasMaxLength(50);
             entity.Property(x => x.LastName).HasMaxLength(50);
+            entity.Property(x => x.Nickname).HasMaxLength(20);
+            entity.Property(x => x.NormalizedNickname).HasMaxLength(20);
+            entity.HasIndex(x => x.NormalizedNickname).IsUnique();
             entity.Property(x => x.SubscriptionPlan).HasMaxLength(30).IsRequired();
             entity.HasIndex(x => x.DisplayName);
             entity.HasIndex(x => new { x.IsDeleted, x.CreatedAtUtc });

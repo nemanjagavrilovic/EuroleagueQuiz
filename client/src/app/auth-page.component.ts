@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { Observable } from 'rxjs';
 import { AuthService } from './auth.service';
+import { nicknameError, nicknameValidator } from './nickname.validator';
 
 type AuthMode = 'login' | 'register' | 'forgot' | 'reset' | 'resend' | 'setup' | 'temporary';
 
@@ -25,10 +26,12 @@ export class AuthPageComponent implements OnInit {
   readonly error = signal('');
   readonly showResend = signal(false);
   readonly invalidSetupLink = signal(false);
+  readonly nicknameError = nicknameError;
   readonly returnUrl = this.safeReturnUrl(this.route.snapshot.queryParamMap.get('returnUrl'));
   readonly form = this.fb.nonNullable.group({
     firstName: ['', [Validators.required, Validators.maxLength(50), Validators.pattern(/\S/)]],
     lastName: ['', [Validators.required, Validators.maxLength(50), Validators.pattern(/\S/)]],
+    nickname: ['', nicknameValidator],
     phoneNumber: ['', [Validators.minLength(7), Validators.maxLength(30), Validators.pattern(/^\+?[0-9 ()-]+$/)]],
     email: ['', [Validators.required, Validators.email]],
     password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(128)]],
@@ -59,7 +62,11 @@ export class AuthPageComponent implements OnInit {
       this.error.set('Accept the Terms of Use to create an account.');
       return;
     }
-    const { firstName, lastName, phoneNumber, email, password, confirmPassword } = this.form.getRawValue();
+    const { firstName, lastName, phoneNumber, email, password, confirmPassword, nickname } = this.form.getRawValue();
+    if (mode === 'register' && this.form.controls.nickname.invalid) {
+      this.form.controls.nickname.markAsTouched();
+      this.error.set(nicknameError); return;
+    }
     if (!email || this.form.controls.email.invalid || ((mode === 'login' || mode === 'register' || mode === 'reset' || mode === 'setup' || mode === 'temporary') && !password)) {
       this.form.markAllAsTouched(); return;
     }
@@ -75,7 +82,7 @@ export class AuthPageComponent implements OnInit {
     }
     this.loading.set(true);
     const request: Observable<unknown> = mode === 'login' ? this.auth.login(email, password)
-      : mode === 'register' ? this.auth.register(firstName.trim(), lastName.trim(), phoneNumber.trim(), email, password)
+      : mode === 'register' ? this.auth.register(firstName.trim(), lastName.trim(), phoneNumber.trim(), email, password, nickname.trim())
       : mode === 'forgot' ? this.auth.forgotPassword(email)
       : mode === 'resend' ? this.auth.resendConfirmation(email)
       : mode === 'setup' ? this.auth.setPassword(email, this.route.snapshot.queryParamMap.get('token') || '', password)

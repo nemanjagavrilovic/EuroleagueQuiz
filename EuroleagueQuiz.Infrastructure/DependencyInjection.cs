@@ -44,6 +44,7 @@ public static class DependencyInjection
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             })
             .AddRoles<IdentityRole<Guid>>()
+            .AddUserValidator<NicknameUserValidator>()
             .AddSignInManager()
             .AddEntityFrameworkStores<EuroleagueDbContext>()
             .AddDefaultTokenProviders();
@@ -57,6 +58,7 @@ public static class DependencyInjection
         services.AddScoped<IDailyGameRepository, DailyGameRepository>();
         services.AddScoped<ILeaderboardRepository, LeaderboardRepository>();
         services.AddScoped<IAdminUserRepository, AdminUserRepository>();
+        services.AddScoped<IUserNicknameRepository, UserNicknameRepository>();
         services.AddHttpClient<IBasketballDataProvider, InCrowdEuroleagueDataProvider>(client =>
         {
             client.BaseAddress = new Uri("https://feeds.incrowdsports.com/provider/euroleague-feeds/v2/");

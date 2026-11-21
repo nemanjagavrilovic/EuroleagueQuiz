@@ -46,7 +46,8 @@ public sealed class AdminUserRepository(EuroleagueDbContext db) : IAdminUserRepo
             var pattern = $"%{normalizedSearch}%";
             query = query.Where(user =>
                 EF.Functions.ILike(user.Email ?? string.Empty, pattern)
-                || EF.Functions.ILike(user.DisplayName, pattern));
+                || EF.Functions.ILike(user.DisplayName, pattern)
+                || EF.Functions.ILike((user.FirstName ?? "") + " " + (user.LastName ?? ""), pattern));
         }
 
         var totalCount = await query.CountAsync(ct);

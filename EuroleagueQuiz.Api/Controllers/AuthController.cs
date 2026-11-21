@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
+using Microsoft.EntityFrameworkCore;
 
 namespace EuroleagueQuiz.Api.Controllers;
 
@@ -41,6 +42,8 @@ public sealed class AuthController(
         var firstName = request.FirstName.Trim();
         var lastName = request.LastName.Trim();
         var phoneNumber = NormalizePhoneNumber(request.PhoneNumber);
+        if (!NicknameRules.IsValid(request.Nickname))
+            return BadRequest(new { message = NicknameRules.InvalidMessage });
         if (!IsValidPhoneNumber(phoneNumber))
             return BadRequest(new { message = "Leave the phone number blank or enter a valid number of up to 30 characters." });
         var user = new ApplicationUser
@@ -50,7 +53,11 @@ public sealed class AuthController(
             PhoneNumber = phoneNumber, SubscriptionPlan = SubscriptionPlans.Free,
             CreatedAtUtc = timeProvider.GetUtcNow().UtcDateTime
         };
-        var result = await userManager.CreateAsync(user, request.Password);
+        NicknameRules.Apply(user, request.Nickname);
+        IdentityResult result;
+        try { result = await userManager.CreateAsync(user, request.Password); }
+        catch (DbUpdateException exception) when (NicknameRules.IsUniqueConflict(exception))
+        { return Conflict(new { message = NicknameRules.TakenMessage }); }
         if (!result.Succeeded) return Validation(result);
         var roleResult = await userManager.AddToRoleAsync(user, AppRoles.Free);
         if (!roleResult.Succeeded)
@@ -167,15 +174,22 @@ public sealed class AuthController(
         if (!IsValidPhoneNumber(phoneNumber))
             return BadRequest(new { message = "Leave the phone number blank or enter a valid number of up to 30 characters." });
 
+        // Omission preserves the nickname for older clients. An empty string clears it.
+        var nickname = request.Nickname ?? user.Nickname;
+        if (!NicknameRules.IsValid(nickname))
+            return BadRequest(new { message = NicknameRules.InvalidMessage });
         user.FirstName = firstName;
         user.LastName = lastName;
-        user.DisplayName = $"{firstName} {lastName}";
+        NicknameRules.Apply(user, nickname);
         if (!string.Equals(user.PhoneNumber, phoneNumber, StringComparison.Ordinal))
         {
             user.PhoneNumber = phoneNumber;
             user.PhoneNumberConfirmed = false;
         }
-        var result = await userManager.UpdateAsync(user);
+        IdentityResult result;
+        try { result = await userManager.UpdateAsync(user); }
+        catch (DbUpdateException exception) when (NicknameRules.IsUniqueConflict(exception))
+        { return Conflict(new { message = NicknameRules.TakenMessage }); }
         if (!result.Succeeded) return Validation(result);
         await audit.WriteAsync(AuditActions.ProfileUpdated, AuditResults.Success, "User", user.Id.ToString(),
             actorUserId: user.Id, cancellationToken: HttpContext.RequestAborted);
@@ -568,7 +582,7 @@ public sealed class AuthController(
     private async Task<AuthUserResponse> UserResponseAsync(ApplicationUser user) => new(
         user.Id, user.Email, user.DisplayName, user.FirstName, user.LastName, user.PhoneNumber,
         (await userManager.GetRolesAsync(user)).ToArray(), user.SubscriptionPlan,
-        await userManager.HasPasswordAsync(user));
+        await userManager.HasPasswordAsync(user), user.Nickname);
 
     private async Task SendPasswordResetAsync(ApplicationUser user, CancellationToken cancellationToken)
     {
@@ -622,7 +636,8 @@ public sealed record RegisterRequest(
     [Required, StringLength(50, MinimumLength = 1)] string LastName,
     [StringLength(30)] string? PhoneNumber,
     [Required, EmailAddress, StringLength(254)] string Email,
-    [Required, StringLength(128, MinimumLength = 8)] string Password);
+    [Required, StringLength(128, MinimumLength = 8)] string Password,
+    [StringLength(20)] string? Nickname = null);
 public sealed record LoginRequest([Required, EmailAddress] string Email, [Required] string Password);
 public sealed record EmailRequest([Required, EmailAddress] string Email);
 public sealed record ResetPasswordRequest([Required, EmailAddress] string Email, [Required] string Token,
@@ -630,6 +645,7 @@ public sealed record ResetPasswordRequest([Required, EmailAddress] string Email,
 public sealed record UpdateProfileRequest(
     [Required, StringLength(50)] string FirstName,
     [Required, StringLength(50)] string LastName,
-    [StringLength(30)] string? PhoneNumber);
+    [StringLength(30)] string? PhoneNumber,
+    [StringLength(20)] string? Nickname = null);
 public sealed record AuthUserResponse(Guid Id, string? Email, string DisplayName, string? FirstName, string? LastName, string? PhoneNumber,
-    IReadOnlyList<string> Roles, string SubscriptionPlan, bool HasPassword);
+    IReadOnlyList<string> Roles, string SubscriptionPlan, bool HasPassword, string? Nickname = null);

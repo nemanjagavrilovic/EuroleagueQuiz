@@ -9,7 +9,7 @@
 
     <form [formGroup]="form" (ngSubmit)="save()" novalidate>
       <h2>Personal details</h2>
-      <p class="section-note">Your name appears on your profile and the leaderboard.</p>
+      <p class="section-note">Your nickname appears on leaderboards. Without one, we show your first and last name.</p>
       <div class="name-fields">
         <label for="profile-first-name">First name
           <input id="profile-first-name" formControlName="firstName" autocomplete="given-name" maxlength="50" [attr.aria-invalid]="form.controls.firstName.touched && form.controls.firstName.invalid" aria-describedby="first-name-error">
@@ -20,6 +20,11 @@
           <small id="last-name-error" class="field-error" *ngIf="form.controls.lastName.touched && form.controls.lastName.invalid">Enter your last name (up to 50 characters).</small>
         </label>
       </div>
+      <label class="phone-label" for="profile-nickname">Nickname <span>Optional</span>
+        <input id="profile-nickname" formControlName="nickname" autocomplete="nickname" maxlength="20" placeholder="Choose your public name" [attr.aria-invalid]="form.controls.nickname.touched && form.controls.nickname.invalid" aria-describedby="nickname-note nickname-error">
+        <small id="nickname-note" class="section-note">Unique, ignoring capitalization. Leave blank to use your first and last name.</small>
+        <small id="nickname-error" class="field-error" *ngIf="form.controls.nickname.touched && form.controls.nickname.invalid">{{ nicknameError }}</small>
+      </label>
       <label class="phone-label" for="profile-phone">Phone number <span>Optional</span>
         <input id="profile-phone" formControlName="phoneNumber" type="tel" autocomplete="tel" maxlength="30" placeholder="+381 60 123 4567" [attr.aria-invalid]="form.controls.phoneNumber.touched && form.controls.phoneNumber.invalid" aria-describedby="phone-error">
         <small id="phone-error" class="field-error" *ngIf="form.controls.phoneNumber.touched && form.controls.phoneNumber.invalid">Leave this blank or enter a valid phone number of up to 30 characters.</small>

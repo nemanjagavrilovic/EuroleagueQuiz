@@ -15,6 +15,19 @@ import { AuthService } from './auth.service';
 export class HomeComponent {
   @ViewChild('guideTabs') private guideTabs?: ElementRef<HTMLDivElement>;
   readonly auth = inject(AuthService);
+  private dismissedNicknameFor = '';
+  showNicknamePrompt(): boolean {
+    const user = this.auth.user();
+    if (!user || user.nickname || this.dismissedNicknameFor === user.id) return false;
+    try { return sessionStorage.getItem(`nickname-prompt-${user.id}`) !== 'dismissed'; }
+    catch { return true; }
+  }
+  dismissNicknamePrompt(): void {
+    const user = this.auth.user();
+    if (!user) return;
+    this.dismissedNicknameFor = user.id;
+    try { sessionStorage.setItem(`nickname-prompt-${user.id}`, 'dismissed'); } catch { /* The suggestion can still be dismissed for this visit. */ }
+  }
   activeGuideIndex = 0;
   readonly games = [
     {

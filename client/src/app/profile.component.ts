@@ -5,6 +5,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { AuthService } from './auth.service';
+import { nicknameError, nicknameValidator } from './nickname.validator';
 
 @Component({
   selector: 'app-profile',
@@ -23,9 +24,11 @@ export class ProfileComponent {
   readonly profileError = signal('');
   readonly passwordMessage = signal('');
   readonly passwordError = signal('');
+  readonly nicknameError = nicknameError;
   readonly form = this.fb.nonNullable.group({
     firstName: ['', [Validators.required, Validators.maxLength(50), Validators.pattern(/\S/)]],
     lastName: ['', [Validators.required, Validators.maxLength(50), Validators.pattern(/\S/)]],
+    nickname: ['', nicknameValidator],
     phoneNumber: ['', [Validators.minLength(7), Validators.maxLength(30), Validators.pattern(/^\+?[0-9 ()-]+$/)]]
   });
 
@@ -33,7 +36,7 @@ export class ProfileComponent {
     effect(() => {
       const user = this.auth.user();
       if (user && !this.form.dirty) {
-        this.form.patchValue({ firstName: user.firstName ?? '', lastName: user.lastName ?? '', phoneNumber: user.phoneNumber ?? '' });
+        this.form.patchValue({ firstName: user.firstName ?? '', lastName: user.lastName ?? '', phoneNumber: user.phoneNumber ?? '', nickname: user.nickname ?? '' });
       }
     });
   }
@@ -44,13 +47,13 @@ export class ProfileComponent {
     this.profileError.set('');
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
-    const { firstName, lastName, phoneNumber } = this.form.getRawValue();
+    const { firstName, lastName, phoneNumber, nickname } = this.form.getRawValue();
     this.saving.set(true);
-    this.auth.updateProfile(firstName.trim(), lastName.trim(), phoneNumber.trim()).pipe(
+    this.auth.updateProfile(firstName.trim(), lastName.trim(), phoneNumber.trim(), nickname.trim()).pipe(
       finalize(() => this.saving.set(false))
     ).subscribe({
       next: user => {
-        this.form.reset({ firstName: user.firstName ?? '', lastName: user.lastName ?? '', phoneNumber: user.phoneNumber ?? '' });
+        this.form.reset({ firstName: user.firstName ?? '', lastName: user.lastName ?? '', phoneNumber: user.phoneNumber ?? '', nickname: user.nickname ?? '' });
         this.profileMessage.set('Your profile has been updated.');
       },
       error: (error: HttpErrorResponse) => this.profileError.set(this.errorMessage(error, 'Your profile could not be saved. Please try again.'))

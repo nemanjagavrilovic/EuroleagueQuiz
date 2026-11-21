@@ -50,6 +50,80 @@ public sealed class ProfileAccountTests
     }
 
     [Fact]
+    public async Task Registration_stores_an_optional_normalized_nickname_without_changing_email_login()
+    {
+        using var manager = new StubUserManager(Account());
+        var result = await Controller(manager, new RecordingEmailSender(), signedIn: false).Register(
+            new("Jane", "Doe", null, "jane@example.test", "Password1", " CourtSide_7 "), default);
+        Assert.IsType<ObjectResult>(result);
+        var user = Assert.IsType<ApplicationUser>(manager.CreatedUser);
+        Assert.Equal("CourtSide_7", user.Nickname);
+        Assert.Equal("COURTSIDE_7", user.NormalizedNickname);
+        Assert.Equal("CourtSide_7", user.DisplayName);
+        Assert.Equal("Jane", user.FirstName);
+        Assert.Equal("jane@example.test", user.UserName);
+    }
+
+    [Theory]
+    [InlineData("ab")]
+    [InlineData("has space")]
+    [InlineData("name@example.test")]
+    [InlineData("abcdefghijklmnopqrstu")]
+    public async Task Invalid_registration_nickname_does_not_create_an_account(string nickname)
+    {
+        using var manager = new StubUserManager(Account());
+        var result = await Controller(manager, new RecordingEmailSender(), signedIn: false).Register(
+            new("Jane", "Doe", null, "jane@example.test", "Password1", nickname), default);
+        Assert.IsType<BadRequestObjectResult>(result);
+        Assert.Null(manager.CreatedUser);
+    }
+
+    [Fact]
+    public async Task Profile_can_set_change_and_clear_nickname_while_preserving_account_identity()
+    {
+        var user = Account();
+        var id = user.Id;
+        using var manager = new StubUserManager(user);
+        var controller = Controller(manager, new RecordingEmailSender());
+        foreach (var nickname in new[] { "CourtSide_7", "Another_Name", "  " })
+        {
+            var result = Assert.IsType<OkObjectResult>(await controller.UpdateProfile(new("Jane", "Doe", null, nickname)));
+            var response = Assert.IsType<AuthUserResponse>(result.Value);
+            Assert.Equal(NicknameRules.Canonicalize(nickname), response.Nickname);
+            Assert.Equal(response.Nickname ?? "Jane Doe", response.DisplayName);
+            Assert.Equal(id, response.Id);
+            Assert.Equal("player+test@example.test", user.UserName);
+        }
+        Assert.Null(user.NormalizedNickname);
+    }
+
+    [Fact]
+    public async Task Older_profile_clients_that_omit_nickname_preserve_it()
+    {
+        var user = Account();
+        NicknameRules.Apply(user, "CourtSide_7");
+        using var manager = new StubUserManager(user);
+        var result = Assert.IsType<OkObjectResult>(await Controller(manager, new RecordingEmailSender())
+            .UpdateProfile(new("Changed", "Name", null)));
+        var response = Assert.IsType<AuthUserResponse>(result.Value);
+        Assert.Equal("CourtSide_7", response.Nickname);
+        Assert.Equal("CourtSide_7", response.DisplayName);
+        Assert.Equal("Changed", user.FirstName);
+    }
+
+    [Fact]
+    public async Task Invalid_nickname_does_not_mutate_existing_profile()
+    {
+        var user = Account();
+        using var manager = new StubUserManager(user);
+        Assert.IsType<BadRequestObjectResult>(await Controller(manager, new RecordingEmailSender())
+            .UpdateProfile(new("Changed", "Name", null, "not allowed")));
+        Assert.Equal("Player", user.DisplayName);
+        Assert.Null(user.FirstName);
+        Assert.Equal(0, manager.Updates);
+    }
+
+    [Fact]
     public async Task Profile_update_changes_only_the_authenticated_users_names()
     {
         var user = Account();

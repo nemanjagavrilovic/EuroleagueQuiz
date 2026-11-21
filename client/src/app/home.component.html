@@ -10,6 +10,10 @@
       <div class="invitation-copy"><span class="invitation-eyebrow">FREE PICK &amp; ROLL ACCOUNT</span><h2 id="account-invitation-title">Want another round?</h2><p>Practice without limits and earn daily ranked points for the leaderboard.</p><ul aria-label="Account benefits"><li>Unlimited practice</li><li>Daily ranked games</li><li>Your place on the leaderboard</li></ul></div>
       <div class="invitation-actions"><a class="invitation-register" routerLink="/register">Create free account <span aria-hidden="true">→</span></a><span>Google or email · No payment required</span><a class="invitation-login" routerLink="/login">Already registered? Sign in</a></div>
     </aside>
+    <aside *ngIf="showNicknamePrompt()" class="nickname-invitation" aria-label="Public nickname">
+      <div><strong>Your name on the leaderboard</strong><p>Choose a nickname, or keep using your first and last name.</p></div>
+      <a routerLink="/profile">Choose nickname</a><button type="button" (click)="dismissNicknamePrompt()" aria-label="Dismiss nickname suggestion">×</button>
+    </aside>
     <div class="games-grid">
       <article class="game-card" *ngFor="let game of games" [class.featured]="game.art === 'grid'">
         <div class="game-visual"><app-game-art [game]="game.art"></app-game-art></div>
