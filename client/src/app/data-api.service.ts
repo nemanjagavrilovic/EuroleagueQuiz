@@ -4,6 +4,12 @@ import { Observable } from 'rxjs';
 import { environment } from '../environments/environment';
 import { createGuestUuid } from './guest-identity';
 
+export interface HigherLowerAttempt {
+  sessionId: string; challengeId: number; date: string; resetsAtUtc: string; questionNumber: number; totalQuestions: number;
+  pointsAtRisk: number; score: number; completed: boolean; answered: boolean; leaderboardEligible: boolean;
+  question: { playerName: string; season: string; statistic: string; unit: string; threshold: number; gamesPlayed: number } | null;
+  lastResult: { questionNumber: number; correct: boolean; actualValue: number; threshold: number; statistic: string; unit: string; attempts: number | null } | null;
+}
 export interface Team {
   id: number;
   externalId: string;
@@ -342,6 +348,14 @@ export class DataApiService {
     });
   }
 
+  startHigherLower(mode: string, session: string | null = null): Observable<HigherLowerAttempt> {
+    const path = mode === 'practice' ? (session ? `practice/${encodeURIComponent(session)}/resume` : 'practice/start') : 'daily/start';
+    return this.http.post<HigherLowerAttempt>(`${this.baseUrl}/higher-lower/${path}`, {}, { params: { ranked: mode === 'ranked' }, headers: this.guestHeaders() });
+  }
+  commandHigherLower(mode: string, session: string, request: {challengeId:number;commandId:string;questionNumber:number;action:string}): Observable<HigherLowerAttempt> {
+    const path = mode === 'practice' ? `practice/${encodeURIComponent(session)}/command` : 'daily/command';
+    return this.http.post<HigherLowerAttempt>(`${this.baseUrl}/higher-lower/${path}`,request,{params:{ranked:mode === 'ranked'},headers:this.guestHeaders()});
+  }
   startMissingClub(): Observable<MissingClubRound> { return this.http.post<MissingClubRound>(`${this.baseUrl}/career-games/missing-club/start`, {}); }
   guessMissingClub(roundId: string, teamId?: number, skip = false): Observable<MissingClubRound> { return this.http.post<MissingClubRound>(`${this.baseUrl}/career-games/missing-club/guess`, { roundId, teamId, skip }); }
   startCareerOrder(): Observable<CareerOrderRound> { return this.http.post<CareerOrderRound>(`${this.baseUrl}/career-games/career-order/start`, {}); }

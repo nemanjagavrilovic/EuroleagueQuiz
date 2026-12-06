@@ -52,6 +52,7 @@ const routes: Routes = [
   { path: 'admin/users', component: AdminUsersComponent, canActivate: [adminGuard] },
   { path: 'admin/audit-logs', component: AdminAuditLogsComponent, canActivate: [adminGuard] },
   { path: 'play/:game', component: GameModeComponent, canActivate: [signedInGuard] },
+  { path: 'game/higher-lower', loadComponent: () => import('./app/higher-lower.component').then(m => m.HigherLowerComponent) },
   { path: 'game/five-player', component: FivePlayerGameComponent },
   { path: 'game/history', component: TeamHistoryComponent },
   { path: 'game/:game', component: CareerGamesComponent },

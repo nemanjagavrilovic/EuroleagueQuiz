@@ -56,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IDailyGridRepository, DailyGridRepository>();
         services.AddScoped<IDailyGameRepository, DailyGameRepository>();
+        services.AddScoped<IPlayerStatisticsRepository, PlayerStatisticsRepository>();
         services.AddScoped<ILeaderboardRepository, LeaderboardRepository>();
         services.AddScoped<IAdminUserRepository, AdminUserRepository>();
         services.AddScoped<IUserNicknameRepository, UserNicknameRepository>();

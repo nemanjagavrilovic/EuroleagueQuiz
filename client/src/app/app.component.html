@@ -40,7 +40,7 @@
 </header>
 <app-grid-scoring-notice></app-grid-scoring-notice>
 <div id="main-content" class="page-content" tabindex="-1"><router-outlet></router-outlet></div>
-<footer class="site-footer">
+<footer class="site-footer" *ngIf="!gameLayout.footerHidden()">
   <div class="footer-inner">
     <div><a class="footer-brand" routerLink="/" aria-label="Pick and Roll home"><img class="brand-logo" src="assets/branding/pick-and-roll-hoop-badge.svg" width="48" height="48" alt="" loading="lazy">PICK & ROLL</a><p>Big basketball knowledge. One more game.</p></div>
     <nav aria-label="Footer navigation">

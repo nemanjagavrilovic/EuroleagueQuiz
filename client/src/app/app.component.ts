@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, HostListener, ViewChild, inject } from '@angular/core';
+import { GameLayoutService } from './shared/game-layout/game-layout.service';
 import { SeoService } from './seo.service';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NgIf } from '@angular/common';
@@ -21,6 +22,7 @@ export class AppComponent {
   @ViewChild('accountMenu') private accountMenu?: ElementRef<HTMLElement>;
   private readonly seo = inject(SeoService);
   private readonly analytics = inject(AnalyticsService);
+  readonly gameLayout = inject(GameLayoutService);
   readonly year = new Date().getFullYear();
   readonly auth = inject(AuthService);
   readonly cookieConsent = inject(CookieConsentService);

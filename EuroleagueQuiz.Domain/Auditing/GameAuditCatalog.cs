@@ -10,7 +10,8 @@ public static class GameAuditCatalog
         new("missing-club", "Missing Club", "Game.MissingClub"),
         new("career-order", "Career Order", "Game.CareerOrder"),
         new("mystery-player", "Mystery Player", "Game.MysteryPlayer"),
-        new("five-player", "Starting Five", "Game.StartingFive")
+        new("five-player", "Starting Five", "Game.StartingFive"),
+        new("higher-lower", "Higher or Lower", "Game.HigherLower")
     ]);
 
     public static string Action(string game, string mode, bool completed)

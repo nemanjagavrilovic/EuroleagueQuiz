@@ -18,6 +18,7 @@ export class ScoringPageComponent {
     { id: 'career-order', title: 'Career Order' },
     { id: 'mystery-player', title: 'Mystery Player' },
     { id: 'starting-five', title: 'Starting Five' },
+    { id: 'higher-lower', title: 'Higher or Lower' },
     { id: 'leaderboard', title: 'Leaderboard' }
   ];
   readonly gridLevels = [

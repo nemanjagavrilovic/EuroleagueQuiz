@@ -5,7 +5,7 @@ namespace EuroleagueQuiz.Application.Services;
 
 public sealed class LeaderboardService(ILeaderboardRepository repository, TimeProvider clock) : ILeaderboardService
 {
-    public static readonly string[] Games = ["all", "grid", "team-history", "missing-club", "career-order", "mystery-player", "five-player"];
+    public static readonly string[] Games = ["all", "grid", "team-history", "missing-club", "career-order", "mystery-player", "five-player", "higher-lower"];
     public static readonly string[] Periods = ["today", "week", "month", "all-time"];
 
     public async Task<LeaderboardDto> GetAsync(string period, string game, int page, int pageSize, Guid? currentUserId,
@@ -50,7 +50,10 @@ public sealed class LeaderboardService(ILeaderboardRepository repository, TimePr
         }
 
         var days = fromDate is null ? 0 : today.DayNumber - fromDate.Value.DayNumber + 1;
-        int? maximum = fromDate is null ? null : days * (game == "all" ? 600 : 100);
+        var statisticsDays = fromDate is null ? 0 : Math.Max(0, today.DayNumber -
+            (fromDate.Value > HigherLowerRules.RankedFromDate ? fromDate.Value : HigherLowerRules.RankedFromDate).DayNumber + 1);
+        int? maximum = fromDate is null ? null : game == HigherLowerRules.Game ? statisticsDays * 100
+            : game == "all" ? days * 600 + statisticsDays * 100 : days * 100;
         var totalEntries = entries.Count;
         var totalPages = Math.Max(1, (int)Math.Ceiling(totalEntries / (double)pageSize));
         var effectivePage = Math.Min(page, totalPages);

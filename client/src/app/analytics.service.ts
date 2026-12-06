@@ -36,7 +36,7 @@ const quizEvents = {
   signup_prompt_view: ['guest_signup_prompt_view', 'GuestSignupPromptView'],
   signup_prompt_click: ['guest_signup_prompt_click', 'GuestSignupPromptClick']
 } as const;
-export type QuizGame = 'grid' | 'team-history' | 'missing-club' | 'career-order' | 'mystery-player' | 'five-player';
+export type QuizGame = 'grid' | 'team-history' | 'missing-club' | 'career-order' | 'mystery-player' | 'five-player' | 'higher-lower';
 export type QuizMode = 'daily' | 'ranked' | 'practice';
 export interface QuizEventDetails {
   difficulty?: string;
@@ -57,7 +57,8 @@ const gamePaths: Record<QuizGame, readonly string[]> = {
   'missing-club': ['/game/missing-club', '/game/missing'],
   'career-order': ['/game/career-order', '/game/order'],
   'mystery-player': ['/game/mystery-player', '/game/mystery'],
-  'five-player': ['/game/five-player']
+  'five-player': ['/game/five-player'],
+  'higher-lower': ['/game/higher-lower']
 };
 
 const publicPages = new Set([

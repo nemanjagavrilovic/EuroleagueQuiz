@@ -32,7 +32,8 @@ export class LeaderboardComponent implements OnInit {
     { id: 'missing-club', label: 'Missing Club' },
     { id: 'career-order', label: 'Career Order' },
     { id: 'mystery-player', label: 'Mystery Player' },
-    { id: 'five-player', label: 'Starting Five' }
+    { id: 'five-player', label: 'Starting Five' },
+    { id: 'higher-lower', label: 'Higher or Lower' }
   ];
   period = 'today';
   game = 'all';

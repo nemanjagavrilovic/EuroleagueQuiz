@@ -19,7 +19,7 @@ export class GameModeComponent {
   readonly difficulty = this.route.snapshot.queryParamMap.get('difficulty') || 'normal';
   readonly title = this.game === 'grid' ? 'Player Grid' : this.game === 'team-history' ? 'Team History'
     : this.game === 'missing-club' ? 'Missing Club' : this.game === 'career-order' ? 'Career Order'
-    : this.game === 'mystery-player' ? 'Mystery Player' : 'Starting Five';
+    : this.game === 'mystery-player' ? 'Mystery Player' : this.game === 'higher-lower' ? 'Higher or Lower' : 'Starting Five';
   readonly destination = this.game === 'grid' ? ['/grid', this.difficulty]
     : this.game === 'team-history' ? ['/team-history']
     : this.game === 'five-player' ? ['/game/five-player'] : ['/game', this.game];

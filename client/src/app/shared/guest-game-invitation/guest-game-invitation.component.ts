@@ -15,6 +15,7 @@ import { AuthService } from '../../auth.service';
 export class GuestGameInvitationComponent {
   @Input({ required: true }) game!: QuizGame;
   @Input() difficulty = '';
+  @Input() autoScroll = true;
   readonly auth = inject(AuthService);
   private readonly analytics = inject(AnalyticsService);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -32,7 +33,7 @@ export class GuestGameInvitationComponent {
     afterNextRender(() => {
       if (this.auth.user()) return;
       const browser = this.document.defaultView;
-      if (browser) {
+      if (browser && this.autoScroll) {
         const bounds = this.element.nativeElement.getBoundingClientRect();
         // Scroll anchoring can keep the player down at their last answer when
         // the banner is inserted above the finished game. Reveal it once.

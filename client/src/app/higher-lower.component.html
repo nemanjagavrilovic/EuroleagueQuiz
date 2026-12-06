@@ -1,0 +1,42 @@
+<main class="hl-shell">
+  <div class="game-topline"><a class="back" routerLink="/">← All games</a><span class="mode-label">{{ mode === 'daily' ? 'Daily challenge' : mode === 'ranked' ? 'Daily ranked' : 'Practice' }}</span></div>
+  <header class="game-heading"><h1>Higher or Lower</h1><span>KNOW THE NUMBERS</span></header>
+  <p *ngIf="busy && !round" class="loading" role="status">Loading your challenge…</p>
+  <div *ngIf="error" class="error" role="alert">{{ error }} <button *ngIf="!busy" (click)="start()">Retry</button><button *ngIf="mode === 'practice' && !busy" (click)="newPractice()">New practice run</button></div>
+  <ng-container *ngIf="round as run">
+    <section #gamePanel tabindex="-1" class="game-panel" aria-label="Higher or Lower game" [attr.aria-busy]="busy || revealing">
+      <div class="scorebar"><div><span>QUESTION</span><strong>{{ run.questionNumber }} <small>/ 10</small></strong></div><div class="points-summary"><span>{{ completed ? 'BANKED POINTS' : 'POINTS AT RISK' }}</span><strong class="points" aria-hidden="true">{{ displayedPoints | number:'1.0-0' }} <small>/ 100</small></strong><span class="sr-only">{{ completed ? run.score : run.pointsAtRisk }} out of 100 points</span></div></div>
+      <ol class="progress" aria-label="Question progress"><li *ngFor="let slot of slots" [class.current]="segmentStatus(slot) === 'current'" [class.correct]="segmentStatus(slot) === 'correct'" [class.incorrect]="segmentStatus(slot) === 'incorrect'" [class.unknown]="segmentStatus(slot) === 'unknown'" [attr.aria-label]="segmentLabel(slot)" [attr.aria-current]="segmentStatus(slot) === 'current' ? 'step' : null"><span class="sr-only">{{ segmentLabel(slot) }}</span></li></ol>
+      <div class="question-block" *ngIf="!completed || resultRevealed; else bankedSummary">
+        <h2 class="player-name">{{ question?.playerName || 'Challenge complete' }}</h2>
+        <p class="season">{{ question?.season || 'Last completed season' }} <span *ngIf="question">· {{ question.gamesPlayed }} games</span></p>
+        <p class="metric">{{ statistic }}</p>
+        <div class="statistic-value" [class.correct]="correct" [class.incorrect]="incorrect" aria-hidden="true">{{ displayedValue | number:numberFormat }}<span>{{ suffix }}</span></div>
+        <p class="sr-only">{{ resultRevealed ? 'Actual statistic' : 'Target' }}: {{ (resultRevealed ? run.lastResult?.actualValue : target) | number:numberFormat }}{{ suffix }}</p>
+        <div class="percentage-slot"><div *ngIf="suffix === '%'" class="percentage-track" aria-hidden="true"><span class="percentage-fill" [class.correct]="correct" [class.incorrect]="incorrect" [style.width.%]="percentageWidth"></span><span class="target-marker" [style.left.%]="target"></span></div></div>
+      </div>
+      <ng-template #bankedSummary><div class="question-block banked-summary"><h2 class="player-name">{{ run.score > 0 ? 'Points secured.' : 'Run complete.' }}</h2><p class="season">{{ mode === 'practice' ? 'PRACTICE RESULT' : 'DAILY RESULT' }}</p><p class="metric">Your banked score</p><div class="statistic-value">{{ run.score }}<span> / 100</span></div><div class="percentage-slot"></div></div></ng-template>
+      <div class="answer-stage">
+        <div *ngIf="!feedbackVisible && !completed" class="answer-options"><p>Higher or lower than the target?</p><div class="choices"><button type="button" class="higher" [disabled]="!canAnswer" (click)="act('higher')" aria-keyshortcuts="ArrowUp H">↑ Higher <kbd>H</kbd></button><button type="button" class="lower" [disabled]="!canAnswer" (click)="act('lower')" aria-keyshortcuts="ArrowDown L">↓ Lower <kbd>L</kbd></button></div></div>
+        <div *ngIf="feedbackVisible && run.lastResult as result" class="feedback" [class.incorrect]="!result.correct">
+          <strong><span aria-hidden="true">{{ result.correct ? '✓' : '×' }}</span> {{ result.correct ? 'Correct · +10 points' : 'Incorrect · Points reset' }}</strong>
+          <p>Target: {{ result.threshold | number:numberFormat }}{{ result.unit }} <span aria-hidden="true">·</span> {{ difference | number:numberFormat }} {{ differenceUnit }} {{ direction }}</p>
+          <p class="context" *ngIf="result.attempts !== null">{{ result.attempts }} attempts</p>
+        </div>
+        <div *ngIf="completed && !feedbackVisible" class="result-copy"><p>{{ mode === 'practice' ? 'Practice points stay out of the leaderboard.' : run.leaderboardEligible ? 'Your banked points count toward the leaderboard.' : 'Your daily score is saved in this browser.' }}</p><p>{{ mode === 'practice' ? 'Ready for another run?' : 'A new challenge arrives at 00:00 UTC.' }}</p></div>
+      </div>
+      <div class="decision-actions" *ngIf="!completed; else finishedActions">
+        <button type="button" class="bank" [disabled]="!canBank" (click)="act('bank')" aria-keyshortcuts="B"><span>Keep my {{ displayedPoints | number:'1.0-0' }} points <kbd>B</kbd></span><small>Bank points &amp; end run</small></button>
+        <button type="button" class="next" [class.reserved]="!run.answered || !decisionVisible" [disabled]="!canNext" (click)="act('next')" aria-keyshortcuts="Enter"><span>Next question <kbd>Enter</kbd></span><small>Continue &amp; risk your points</small></button>
+      </div>
+      <ng-template #finishedActions><div class="decision-actions completed-actions"><p><strong>{{ run.score }} points banked</strong><span>{{ run.leaderboardEligible ? 'Ranked score saved' : mode === 'practice' ? 'Practice run complete' : 'Daily run complete' }}</span></p><button type="button" *ngIf="mode === 'practice'" class="next" [disabled]="busy" (click)="newPractice()">New practice run →</button><a *ngIf="run.leaderboardEligible" class="next result-link" routerLink="/leaderboard" [queryParams]="{game:'higher-lower'}">Leaderboard →</a><a *ngIf="mode === 'daily'" class="result-link" routerLink="/">All games →</a></div></ng-template>
+      <div class="game-tools"><button type="button" (click)="openHelp('shortcuts')" [disabled]="busy || revealing" aria-keyshortcuts="?">Keyboard shortcuts <kbd>?</kbd></button><button type="button" (click)="openHelp('instructions')" [disabled]="busy || revealing">How to play</button></div>
+    </section>
+    <app-guest-game-invitation *ngIf="completed && mode === 'daily'" game="higher-lower" [autoScroll]="false"></app-guest-game-invitation>
+  </ng-container>
+  <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">{{ announcement }}</p>
+  <app-info-dialog [open]="modal !== null" [title]="modal === 'instructions' ? 'How to play' : 'Keyboard shortcuts'" (closed)="modal = null">
+    <div *ngIf="modal === 'instructions'" class="help-copy"><p>Ten questions. Keep your points—or risk them for more.</p><ol><li><strong>Pick a side.</strong> Compare the player's last completed season statistic with the target. Choose Higher or Lower.</li><li><strong>Build your points.</strong> Each correct answer adds 10 points. A mistake resets your unbanked points to zero, but you can play the remaining questions.</li><li><strong>Make the call.</strong> Keep my points secures your current total and ends the run. Next question risks those points for more.</li><li><strong>Finish the ten.</strong> After question 10, your remaining points are banked automatically.</li></ol><p>Averages and percentages use one decimal place. Percentage differences are expressed in percentage points. Only banked ranked points enter the leaderboard.</p><a routerLink="/scoring" fragment="higher-lower" (click)="modal = null">Full scoring guide →</a></div>
+    <div *ngIf="modal === 'shortcuts'" class="help-copy"><p>Shortcuts work when the matching action is available. They pause during requests, reveals and dialogs.</p><dl class="shortcut-list"><div><dt><kbd>↑</kbd> or <kbd>H</kbd></dt><dd>Higher</dd></div><div><dt><kbd>↓</kbd> or <kbd>L</kbd></dt><dd>Lower</dd></div><div><dt><kbd>Enter</kbd></dt><dd>Next question</dd></div><div><dt><kbd>B</kbd></dt><dd>Keep points &amp; end run</dd></div><div><dt><kbd>?</kbd></dt><dd>Open shortcuts</dd></div><div><dt><kbd>Esc</kbd></dt><dd>Close dialog</dd></div></dl><p>Use Tab to move between buttons. Shortcuts do not interrupt typing in form fields.</p></div>
+  </app-info-dialog>
+</main>

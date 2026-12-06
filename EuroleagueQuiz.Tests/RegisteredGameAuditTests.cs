@@ -23,6 +23,7 @@ public sealed class RegisteredGameAuditTests
     [InlineData("career-order", "CareerOrder")]
     [InlineData("mystery-player", "MysteryPlayer")]
     [InlineData("five-player", "StartingFive")]
+    [InlineData("higher-lower", "HigherLower")]
     public async Task Practice_start_and_finish_are_attributed_once_to_the_registered_player(string game, string actionName)
     {
         using var sessions = new PracticeAuditSessions();

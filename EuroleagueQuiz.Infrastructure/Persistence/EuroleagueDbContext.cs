@@ -10,6 +10,7 @@ public sealed class EuroleagueDbContext : IdentityDbContext<ApplicationUser, Ide
 {
     public EuroleagueDbContext(DbContextOptions<EuroleagueDbContext> options) : base(options) { }
 
+    public DbSet<PlayerSeasonStatistics> PlayerSeasonStatistics => Set<PlayerSeasonStatistics>();
     public DbSet<Player> Players => Set<Player>();
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<Season> Seasons => Set<Season>();
@@ -88,6 +89,13 @@ public sealed class EuroleagueDbContext : IdentityDbContext<ApplicationUser, Ide
             entity.Property(x => x.StateJson).HasColumnType("jsonb").IsRequired();
             entity.HasOne(x => x.Challenge).WithMany().HasForeignKey(x => x.ChallengeId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.SetNull);
+        });
+        modelBuilder.Entity<PlayerSeasonStatistics>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.PlayerExternalId).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.PlayerName).HasMaxLength(200).IsRequired();
+            entity.HasIndex(x => new { x.SeasonStartYear, x.PlayerExternalId }).IsUnique();
         });
         modelBuilder.Entity<Player>(entity =>
         {

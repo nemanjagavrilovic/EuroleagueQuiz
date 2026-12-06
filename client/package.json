@@ -6,7 +6,8 @@
     "start": "ng serve",
     "build": "ng build",
     "postbuild": "node scripts/generate-seo.mjs",
-    "test": "ng test"
+    "test": "ng test",
+    "test:higher-lower": "node --test scripts/test-higher-lower.cjs"
   },
   "dependencies": {
     "@angular/animations": "17.3.12",

@@ -11,6 +11,12 @@ import { NgFor, NgSwitch, NgSwitchCase } from '@angular/common';
         <linearGradient [attr.id]="'pnr-art-metal-' + game" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a4bdce"/><stop offset=".4" stop-color="#57778e"/><stop offset="1" stop-color="#263e51"/></linearGradient>
       </defs>
       <g [ngSwitch]="game" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+        <g *ngSwitchCase="'higher-lower'">
+          <rect x="56" y="17" width="168" height="98" rx="12" fill="#102638" stroke="#6d899f"/>
+          <path d="M95 90V38m-16 16 16-16 16 16" stroke="#ff913d" stroke-width="6"/>
+          <path d="M183 38v52m-16-16 16 16 16-16" stroke="#aac4d7" stroke-width="6"/>
+          <text x="140" y="76" fill="#f3f6fa" stroke="none" font-size="25" text-anchor="middle" font-weight="800">?</text>
+        </g>
         <g *ngSwitchCase="'grid'">
           <ellipse cx="140" cy="122" rx="64" ry="4" fill="#030c14" stroke="none" opacity=".6"/>
           <rect x="79" y="8" width="123" height="111" rx="9" fill="#081622" stroke="#7290a5"/>

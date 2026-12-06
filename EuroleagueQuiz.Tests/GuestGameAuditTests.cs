@@ -20,6 +20,7 @@ public sealed class GuestGameAuditTests
     [InlineData("career-order")]
     [InlineData("mystery-player")]
     [InlineData("five-player")]
+    [InlineData("higher-lower")]
     public void Each_game_records_one_guest_start_and_one_completion(string game)
     {
         using var db = Context();
@@ -95,6 +96,7 @@ public sealed class GuestGameAuditTests
     [InlineData("career-order", "Game.CareerOrderRankedCompleted")]
     [InlineData("mystery-player", "Game.MysteryPlayerRankedCompleted")]
     [InlineData("five-player", "Game.StartingFiveRankedCompleted")]
+    [InlineData("higher-lower", "Game.HigherLowerRankedCompleted")]
     public void Ranked_start_is_added_and_the_existing_completion_event_is_preserved(string game, string expectedAction)
     {
         using var db = Context();

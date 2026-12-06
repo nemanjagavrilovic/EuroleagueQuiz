@@ -385,6 +385,65 @@ namespace EuroleagueQuiz.Infrastructure.Persistence.Migrations
                     b.ToTable("Players");
                 });
 
+            modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.PlayerSeasonStatistics", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Assists")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FreeThrowsAttempted")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FreeThrowsMade")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("GamesPlayed")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PlayerExternalId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("PlayerName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("Points")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Rebounds")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SeasonStartYear")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ThreePointsAttempted")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ThreePointsMade")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TwoPointsAttempted")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("TwoPointsMade")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SeasonStartYear", "PlayerExternalId")
+                        .IsUnique();
+
+                    b.ToTable("PlayerSeasonStatistics");
+                });
+
             modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.PlayerTeamSeason", b =>
                 {
                     b.Property<long>("Id")

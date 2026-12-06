@@ -52,7 +52,7 @@ export class HomeComponent {
       art: 'missing', title: 'Missing Club', description: 'A daily missing club. One answer. 100 points.', route: '/game/missing-club',
       steps: [
         { title: 'Study the career', text: 'Look at the named player and three clubs from their recorded EuroLeague history.' },
-        { title: 'Choose the missing club', text: 'Select the club that also belongs to that player’s career from the four options.' },
+        { title: 'Choose the missing club', text: 'Select the club that also belongs to that playerâ€™s career from the four options.' },
         { title: 'Confirm your answer', text: 'Press Submit answer when you are ready. A wrong answer or Reveal ends the attempt and shows the correct club.' }
       ],
       tip: 'You can change your selection before submitting. You get one submitted answer.'
@@ -60,7 +60,7 @@ export class HomeComponent {
     {
       art: 'order', title: 'Career Order', description: 'Order a daily career. Earn up to 100 points.', route: '/game/career-order',
       steps: [
-        { title: 'Read the clubs', text: 'The four clubs are consecutive stops from the named player’s recorded EuroLeague career.' },
+        { title: 'Read the clubs', text: 'The four clubs are consecutive stops from the named playerâ€™s recorded EuroLeague career.' },
         { title: 'Arrange the journey', text: 'Use the up and down arrows to put the earliest club at the top and the latest at the bottom.' },
         { title: 'Submit the order', text: 'Confirm your arrangement. Each correct transfer between neighboring clubs earns points when the direction is right.' }
       ],
@@ -69,7 +69,7 @@ export class HomeComponent {
     {
       art: 'mystery', title: 'Mystery Player', description: 'A daily mystery. Five clues. Up to 100 points.', route: '/game/mystery-player',
       steps: [
-        { title: 'Read the first clue', text: 'Start with a detail about the mystery player’s EuroLeague career.' },
+        { title: 'Read the first clue', text: 'Start with a detail about the mystery playerâ€™s EuroLeague career.' },
         { title: 'Search for the name', text: 'Type a first or last name, then select a player from the suggestions to submit.' },
         { title: 'Uncover more clues', text: 'A miss or Reveal next clue opens another hint. At the fifth clue, make your final guess or choose Reveal player.' }
       ],
@@ -83,6 +83,15 @@ export class HomeComponent {
         { title: 'Complete five rounds', text: 'Each round brings a new club and 24 seconds. Press Next round when you are ready to start the next clock.' }
       ],
       tip: 'Each player can be counted once per round. You can use them for another club in a later round.'
+    },
+    {
+      art: 'higher-lower', title: 'Higher or Lower', description: 'Ten questions. Bank your points or risk them for more.', route: '/game/higher-lower',
+      steps: [
+        { title: 'Know the numbers', text: 'Decide whether a playerâ€™s last completed season statistic is higher or lower than the number shown.' },
+        { title: 'Build your points', text: 'Correct answers earn 10 points. A mistake resets unbanked points, but you can continue through the remaining questions.' },
+        { title: 'Keep or risk them', text: 'Keep my points ends your run and secures your score. After question 10, remaining points are banked automatically.' }
+      ],
+      tip: 'Ten different players per run. Only banked ranked points count toward the leaderboard.'
     }
   ];
   readonly levels = [
