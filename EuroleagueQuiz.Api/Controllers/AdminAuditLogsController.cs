@@ -1,4 +1,6 @@
 using EuroleagueQuiz.Api.Administration;
+using EuroleagueQuiz.Api.RateLimiting;
+using Microsoft.AspNetCore.RateLimiting;
 using EuroleagueQuiz.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +11,7 @@ namespace EuroleagueQuiz.Api.Controllers;
 [Route("api/admin/audit-logs")]
 [Authorize(Roles = AppRoles.Admin)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class AdminAuditLogsController(AdminAuditLogService auditLogs) : ControllerBase
+public sealed class AdminAuditLogsController(AdminAuditLogService auditLogs, AdminCommunityReportService reports) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> Get(
@@ -24,6 +26,14 @@ public sealed class AdminAuditLogsController(AdminAuditLogService auditLogs) : C
         CancellationToken cancellationToken = default)
     {
         try { return Ok(await auditLogs.GetPageAsync(search, action, result, actorType, fromUtc, toUtc, page, pageSize, cancellationToken)); }
+        catch (ArgumentException exception) { return BadRequest(new { message = exception.Message }); }
+    }
+
+    [HttpGet("community-report")]
+    [EnableRateLimiting(RateLimitPolicies.AdminAction)]
+    public async Task<IActionResult> CommunityReport([FromQuery] int days = 30,CancellationToken cancellationToken = default)
+    {
+        try { return Ok(await reports.GetAsync(days,cancellationToken)); }
         catch (ArgumentException exception) { return BadRequest(new { message = exception.Message }); }
     }
 

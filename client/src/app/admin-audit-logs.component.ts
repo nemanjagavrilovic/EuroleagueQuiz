@@ -1,3 +1,4 @@
+import { AdminCommunityReportComponent } from './admin-report/admin-community-report.component';
 import { ChangeDetectionStrategy, Component, inject, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -9,7 +10,7 @@ import { AdminAuditLog, AdminAuditLogPage, AdminAuditLogsService, GuestActivity,
 @Component({
   selector: 'app-admin-audit-logs',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, AdminCommunityReportComponent],
   templateUrl: './admin-audit-logs.component.html',
   styleUrl: './admin-audit-logs.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush

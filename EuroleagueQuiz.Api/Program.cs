@@ -58,6 +58,7 @@ builder.Services.AddScoped<TokenService>();
 builder.Services.AddScoped<PasswordSetupService>();
 builder.Services.AddScoped<AdminUserService>();
 builder.Services.AddScoped<AdminAuditLogService>();
+builder.Services.AddScoped<AdminCommunityReportService>();
 builder.Services.AddScoped<AuditLogWriter>();
 builder.Services.AddScoped<IAuditLogWriter>(services => services.GetRequiredService<AuditLogWriter>());
 builder.Services.AddSingleton<PracticeAuditSessions>();

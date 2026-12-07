@@ -33,6 +33,8 @@
     <p class="notice error" *ngIf="activityError() && !loading()" role="alert">{{ activityError() }}</p>
   </section>
 
+  <app-admin-community-report></app-admin-community-report>
+
   <form class="filters" (ngSubmit)="applyFilters()">
     <label>Search<input name="search" [(ngModel)]="search" placeholder="Player name, user/guest ID or action" autocomplete="off"></label>
     <label>Action<select name="action" [(ngModel)]="action"><option value="">All actions</option><option *ngFor="let item of actions" [value]="item">{{ item }}</option></select></label>

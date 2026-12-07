@@ -1,0 +1,24 @@
+<section class="community-report" aria-labelledby="community-title" [attr.aria-busy]="loading()">
+  <header><div><p class="eyebrow">COMMUNITY &amp; LINKEDIN</p><h2 id="community-title">Your project, in numbers</h2><p>UTC reporting windows, starting no earlier than 18 Nov 2026. Separate from the audit-log filters.</p></div><div class="report-controls"><label>Report period<select [value]="days" (change)="selectPeriod($event)" [disabled]="loading() || downloading()"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label><button type="button" class="download" (click)="download()" [disabled]="!report() || loading() || downloading()">{{ downloading() ? 'Preparing report…' : 'Download report' }}</button><button type="button" class="refresh" (click)="load()" [disabled]="loading() || downloading()">Refresh report</button></div></header>
+  <p *ngIf="loading()" role="status">Loading community statistics…</p><p *ngIf="error()" class="error" role="alert">{{ error() }}</p>
+  <ng-container *ngIf="report() as data">
+    <p class="period">{{ data.periodLabel }} · UTC <span>Generated {{ data.generatedAtUtc | date:'medium':'UTC' }} UTC</span></p>
+    <div class="report-metrics"><article><strong>{{ data.totalGameRuns | number }}</strong><span>Recorded game runs</span></article><article><strong>{{ data.newVerifiedAccounts | number }}</strong><span>New verified accounts</span></article><article><strong>{{ data.guestIdentities | number }}</strong><span>Guest browser/app identities</span></article></div>
+    <article class="audience-chart" aria-labelledby="audience-title">
+      <h3 id="audience-title">Audited game starts by player type</h3>
+      <div class="audience-values">
+        <div><span>Registered players</span><strong>{{ data.audience.registeredGameStarts | number }}</strong><small>{{ data.audience.registeredShare | number:'1.0-1' }}%</small></div>
+        <div><span>Guests</span><strong>{{ data.audience.guestGameStarts | number }}</strong><small>{{ data.audience.guestShare | number:'1.0-1' }}%</small></div>
+      </div>
+      <div class="audience-track" aria-hidden="true"><span [style.width.%]="data.audience.registeredShare"></span><span [style.width.%]="data.audience.guestShare"></span></div>
+      <p>{{ data.audience.totalGameStarts | number }} audited starts. Registered includes daily, ranked and practice. Guests includes daily play. Starts are deduplicated; completions are not added. A guest who registers mid-game can appear in both categories. This total can differ from saved game runs; earlier untracked starts are not included.</p>
+    </article>
+    <div class="report-charts">
+      <article class="chart"><h3>Daily gameplay</h3><svg viewBox="0 0 720 220" role="img" aria-label="Recorded game runs by UTC day"><title>Recorded game runs by UTC day. Maximum: {{ maximum }}.</title><path d="M22,168 L698,168" stroke="var(--border)" fill="none"/><path [attr.d]="trend" stroke="var(--accent)" stroke-width="3" fill="none"/><circle *ngFor="let point of points; let i = index" [attr.cx]="point.x" [attr.cy]="point.y" r="3" fill="var(--accent)"><title>{{ data.daily[i].date }}: {{ data.daily[i].gameRuns }} runs</title></circle><text x="22" y="211">{{ data.fromDate }}</text><text x="698" y="211" text-anchor="end">{{ data.toDate }}</text><text x="22" y="15">Max {{ maximum }}</text></svg><details><summary>View daily counts</summary><div class="table-scroll"><table><thead><tr><th>Date · UTC</th><th>Game runs</th></tr></thead><tbody><tr *ngFor="let day of data.daily"><td>{{ day.date }}</td><td>{{ day.gameRuns | number }}</td></tr></tbody></table></div></details></article>
+      <article class="chart"><h3>Games players chose</h3><div class="game-bar" *ngFor="let game of data.games"><div><span>{{ game.name }}</span><strong>{{ game.gameRuns | number }} <small>({{ game.share | number:'1.0-1' }}%)</small></strong></div><div class="bar-track" aria-hidden="true"><span [style.width.%]="width(game.gameRuns)"></span></div></div></article>
+    </div>
+    <p class="export-note">Download includes a branded PNG, an English LinkedIn post, aggregate CSV data and metric definitions. No personal data is included.</p>
+    <details class="post-preview"><summary>Preview or edit the LinkedIn post</summary><label>LinkedIn post draft<textarea rows="14" [value]="post()" (input)="editPost($event)" [disabled]="downloading()"></textarea></label></details>
+    <details class="report-notes"><summary>How these numbers are counted</summary><ul><li *ngFor="let note of data.notes">{{ note }}</li></ul></details>
+  </ng-container>
+</section>

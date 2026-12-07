@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { CommunityReport } from './admin-report/community-report.model';
 import { environment } from '../environments/environment';
 
 export interface AdminAuditLog {
@@ -65,6 +66,10 @@ export class AdminAuditLogsService {
     let params = new HttpParams().set('page', page).set('pageSize', pageSize);
     for (const [key, value] of Object.entries(filters)) if (value) params = params.set(key, value);
     return this.http.get<AdminAuditLogPage>(this.baseUrl, { params });
+  }
+
+  getCommunityReport(days: number): Observable<CommunityReport> {
+    return this.http.get<CommunityReport>(`${this.baseUrl}/community-report`, { params: { days } });
   }
 
   getGuestsToday(): Observable<GuestsToday> {
