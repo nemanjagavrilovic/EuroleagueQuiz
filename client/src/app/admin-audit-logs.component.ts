@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, of, Subscription } from 'rxjs';
-import { AdminAuditLog, AdminAuditLogPage, AdminAuditLogsService, GuestActivity } from './admin-audit-logs.service';
+import { AdminAuditLog, AdminAuditLogPage, AdminAuditLogsService, GuestActivity, GuestsToday } from './admin-audit-logs.service';
 
 @Component({
   selector: 'app-admin-audit-logs',
@@ -21,6 +21,10 @@ export class AdminAuditLogsComponent implements OnDestroy {
   readonly error = signal('');
   readonly guestActivity = signal<GuestActivity | null>(null);
   readonly activityError = signal('');
+  readonly guestsToday = signal<GuestsToday | null>(null);
+  readonly guestsTodayLoading = signal(false);
+  readonly guestsTodayError = signal('');
+  private todayRequest?: Subscription;
   private request?: Subscription;
   readonly actions = [
     'User.Registered', 'User.ProfileUpdated',
@@ -32,7 +36,7 @@ export class AdminAuditLogsComponent implements OnDestroy {
     'Import.SeasonStarted', 'Import.SeasonCompleted', 'Import.SeasonFailed',
     'Import.AllSeasonsStarted', 'Import.AllSeasonsCompleted', 'Import.AllSeasonsFailed',
     'Contact.VerificationFailed', 'Contact.MessageSent', 'Contact.ValidationFailed', 'Contact.DeliveryFailed',
-    ...['Grid', 'TeamHistory', 'MissingClub', 'CareerOrder', 'MysteryPlayer', 'StartingFive']
+    ...['Grid', 'TeamHistory', 'MissingClub', 'CareerOrder', 'MysteryPlayer', 'StartingFive', 'HigherLower']
       .flatMap(game => ['Guest', 'Ranked', 'Practice', 'Daily']
         .flatMap(mode => [`Game.${game}${mode}Started`, `Game.${game}${mode}Completed`]))
   ];
@@ -48,6 +52,7 @@ export class AdminAuditLogsComponent implements OnDestroy {
   constructor() { this.load(); }
 
   load(): void {
+    this.loadGuestsToday();
     this.request?.unsubscribe();
     this.loading.set(true);
     this.error.set('');
@@ -75,6 +80,17 @@ export class AdminAuditLogsComponent implements OnDestroy {
     });
   }
 
+  loadGuestsToday(): void {
+    this.todayRequest?.unsubscribe();
+    this.guestsToday.set(null);
+    this.guestsTodayLoading.set(true);
+    this.guestsTodayError.set('');
+    this.todayRequest = this.api.getGuestsToday().pipe(finalize(() => this.guestsTodayLoading.set(false))).subscribe({
+      next: value => this.guestsToday.set(value),
+      error: () => this.guestsTodayError.set("Today's guest count could not be loaded.")
+    });
+  }
+
   applyFilters(): void { this.page = 1; this.load(); }
   clearFilters(): void {
     this.search = ''; this.action = ''; this.resultFilter = ''; this.actorType = ''; this.fromDate = ''; this.toDate = '';
@@ -82,7 +98,7 @@ export class AdminAuditLogsComponent implements OnDestroy {
   }
   previous(): void { if (this.page > 1) { this.page--; this.load(); } }
   next(): void { if (this.page < (this.result()?.totalPages ?? 1)) { this.page++; this.load(); } }
-  ngOnDestroy(): void { this.request?.unsubscribe(); }
+  ngOnDestroy(): void { this.request?.unsubscribe(); this.todayRequest?.unsubscribe(); }
 
   target(entry: AdminAuditLog): string {
     return entry.entityType ? `${entry.entityType}${entry.entityId ? ` · ${entry.entityId}` : ''}` : '—';

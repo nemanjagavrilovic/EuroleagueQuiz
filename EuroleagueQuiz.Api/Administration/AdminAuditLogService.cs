@@ -32,8 +32,18 @@ public sealed record GuestActivityResponse(
     DateTime? FromUtc, DateTime? ToUtc, DateTime? TrackingStartedAtUtc,
     IReadOnlyList<GuestGameActivityResponse> Games);
 
-public sealed class AdminAuditLogService(EuroleagueDbContext db)
+public sealed record GuestsTodayResponse(int UniqueGuests, DateOnly Date, DateTime ResetsAtUtc);
+
+public sealed class AdminAuditLogService(EuroleagueDbContext db, TimeProvider? clock = null)
 {
+    public async Task<GuestsTodayResponse> GetGuestsTodayAsync(CancellationToken cancellationToken)
+    {
+        var date = DateOnly.FromDateTime((clock ?? TimeProvider.System).GetUtcNow().UtcDateTime);
+        var activity = GuestActivityQueries.OnUtcDay(db.AuditLogs.AsNoTracking(), date);
+        var count = await GuestActivityQueries.UniqueGuestIds(activity).CountAsync(cancellationToken);
+        return new(count, date, date.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc));
+    }
+
     public async Task<AdminAuditLogPageResponse> GetPageAsync(
         string? search,
         string? action,

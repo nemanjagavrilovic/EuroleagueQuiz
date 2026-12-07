@@ -150,6 +150,34 @@ public sealed class GuestGameAuditTests
     }
 
     [Fact]
+    public void Today_counts_each_guest_once_and_uses_exclusive_next_utc_midnight()
+    {
+        var guest = Guid.NewGuid(); var other = Guid.NewGuid();
+        var midnight = Today.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        AuditLog At(Guid id, string game, DateTime time, bool completed = false) => new(time, null, "Guest",
+            GameAuditCatalog.Action(game, "guest", completed), completed ? "Success" : "Started", GuestGameAudit.EntityType,
+            GuestGameAudit.AttemptKey(id, game, Today, 1), null, null);
+        var records = new[] {
+            At(guest, "grid", midnight), At(guest, "higher-lower", Now), At(guest, "higher-lower", Now, true),
+            At(other, "team-history", midnight.AddDays(1).AddTicks(-1)),
+            At(Guid.NewGuid(), "grid", midnight.AddTicks(-1)), At(Guid.NewGuid(), "grid", midnight.AddDays(1)),
+            new AuditLog(Now, Guid.NewGuid(), "User", "Game.GridRankedStarted", "Started", "DailyGridAttempt", "42", null, null)
+        };
+        Assert.Equal(2, GuestActivityQueries.UniqueGuestIds(GuestActivityQueries.OnUtcDay(records.AsQueryable(), Today)).Count());
+        Assert.Empty(GuestActivityQueries.OnUtcDay(records.AsQueryable(), Today.AddDays(10)));
+    }
+
+    [Fact]
+    public void Today_guest_query_filters_timestamps_before_distinct_aggregation()
+    {
+        using var db = Context();
+        var sql = GuestActivityQueries.UniqueGuestIds(GuestActivityQueries.OnUtcDay(db.AuditLogs, Today)).ToQueryString();
+        Assert.Contains("DISTINCT", sql, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("OccurredAtUtc", sql);
+        Assert.Contains("substring", sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void Guest_aggregation_translates_to_postgresql_without_loading_individual_events()
     {
         using var db = Context();

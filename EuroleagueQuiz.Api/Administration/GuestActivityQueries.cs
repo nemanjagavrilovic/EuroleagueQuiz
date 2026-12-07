@@ -15,6 +15,13 @@ internal static class GuestActivityQueries
             && entry.EntityId.Length >= 37 && actions.Contains(entry.Action));
     }
 
+    internal static IQueryable<AuditLog> OnUtcDay(IQueryable<AuditLog> logs, DateOnly date)
+    {
+        var from = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var until = from.AddDays(1);
+        return Tracked(logs).Where(entry => entry.OccurredAtUtc >= from && entry.OccurredAtUtc < until);
+    }
+
     internal static IQueryable<string> UniqueGuestIds(IQueryable<AuditLog> activity) =>
         activity.Select(x => x.EntityId!.Substring(0, 36)).Distinct();
 

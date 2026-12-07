@@ -7,6 +7,13 @@
 
   <section class="guest-activity" aria-labelledby="guest-activity-title" [attr.aria-busy]="loading()">
     <div class="activity-heading"><h2 id="guest-activity-title">Guest gameplay</h2><span>{{ fromDate || toDate ? 'Selected dates' : 'All recorded activity' }}</span></div>
+    <div class="today-guests" [attr.aria-busy]="guestsTodayLoading()" role="group" aria-label="Guests today">
+      <div><span class="today-label">Guests today · UTC</span><p>Unique guest identities that played a game today. Independent of the filters below.</p><small *ngIf="guestsToday() as today">{{ today.date }} · Resets at 00:00 UTC</small></div>
+      <strong *ngIf="guestsToday() as today; else todayUnavailable">{{ today.uniqueGuests | number }}</strong>
+      <ng-template #todayUnavailable><strong aria-label="Guest count unavailable">{{ guestsTodayLoading() ? '…' : '—' }}</strong></ng-template>
+      <button type="button" class="secondary" (click)="loadGuestsToday()" [disabled]="guestsTodayLoading()" aria-label="Refresh today's guest count">Refresh</button>
+    </div>
+    <p class="notice error" *ngIf="guestsTodayError()" role="alert">{{ guestsTodayError() }}</p>
     <ng-container *ngIf="guestActivity() as activity">
       <div class="activity-metrics">
         <article><span>Unique guests</span><strong>{{ activity.uniqueGuests | number }}</strong><small>Browser/app identities</small></article>

@@ -35,6 +35,8 @@ export interface AuditLogFilters {
   toUtc: string;
 }
 
+export interface GuestsToday { uniqueGuests: number; date: string; resetsAtUtc: string; }
+
 export interface GuestGameActivity {
   game: string;
   name: string;
@@ -63,6 +65,10 @@ export class AdminAuditLogsService {
     let params = new HttpParams().set('page', page).set('pageSize', pageSize);
     for (const [key, value] of Object.entries(filters)) if (value) params = params.set(key, value);
     return this.http.get<AdminAuditLogPage>(this.baseUrl, { params });
+  }
+
+  getGuestsToday(): Observable<GuestsToday> {
+    return this.http.get<GuestsToday>(`${this.baseUrl}/guests-today`);
   }
 
   getGuestActivity(fromUtc: string, toUtc: string): Observable<GuestActivity> {

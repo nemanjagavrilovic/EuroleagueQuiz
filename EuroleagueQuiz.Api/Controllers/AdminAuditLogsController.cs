@@ -27,6 +27,10 @@ public sealed class AdminAuditLogsController(AdminAuditLogService auditLogs) : C
         catch (ArgumentException exception) { return BadRequest(new { message = exception.Message }); }
     }
 
+    [HttpGet("guests-today")]
+    public async Task<IActionResult> GuestsToday(CancellationToken cancellationToken) =>
+        Ok(await auditLogs.GetGuestsTodayAsync(cancellationToken));
+
     [HttpGet("guest-activity")]
     public async Task<IActionResult> GuestActivity(
         [FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, CancellationToken cancellationToken)
