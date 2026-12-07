@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy,Component,OnDestroy,inject,signal } from '@angu
 import { CommonModule } from '@angular/common';
 import { finalize,Subscription } from 'rxjs';
 import { AdminAuditLogsService } from '../admin-audit-logs.service';
-import { CommunityReport,trendPoints } from './community-report.model';
+import { CommunityReport,dailyChart } from './community-report.model';
 import { communityReportZip } from './community-report-export';
 
 @Component({selector:'app-admin-community-report',standalone:true,imports:[CommonModule],
@@ -27,9 +27,7 @@ export class AdminCommunityReportComponent implements OnDestroy {
     });
   }
   selectPeriod(event:Event):void {const days=Number((event.target as HTMLSelectElement).value);if([7,30,90].includes(days)){this.days=days;this.load();}}
-  get points():Array<{x:number;y:number}>{return trendPoints(this.report()?.daily??[]);}
-  get trend():string{return this.points.map((p,i)=>`${i?'L':'M'}${p.x},${p.y}`).join(' ');}
-  get maximum():number{return Math.max(0,...(this.report()?.daily.map(day=>day.gameRuns)??[]));}
+  get chart():ReturnType<typeof dailyChart>{return dailyChart(this.report()?.daily??[]);}
   width(count:number):number{return count/Math.max(1,...(this.report()?.games.map(game=>game.gameRuns)??[]))*100;}
   editPost(event:Event):void{this.post.set((event.target as HTMLTextAreaElement).value);}
   async download():Promise<void>{

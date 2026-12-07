@@ -14,7 +14,19 @@
       <p>{{ data.audience.totalGameStarts | number }} audited starts. Registered includes daily, ranked and practice. Guests includes daily play. Starts are deduplicated; completions are not added. A guest who registers mid-game can appear in both categories. This total can differ from saved game runs; earlier untracked starts are not included.</p>
     </article>
     <div class="report-charts">
-      <article class="chart"><h3>Daily gameplay</h3><svg viewBox="0 0 720 220" role="img" aria-label="Recorded game runs by UTC day"><title>Recorded game runs by UTC day. Maximum: {{ maximum }}.</title><path d="M22,168 L698,168" stroke="var(--border)" fill="none"/><path [attr.d]="trend" stroke="var(--accent)" stroke-width="3" fill="none"/><circle *ngFor="let point of points; let i = index" [attr.cx]="point.x" [attr.cy]="point.y" r="3" fill="var(--accent)"><title>{{ data.daily[i].date }}: {{ data.daily[i].gameRuns }} runs</title></circle><text x="22" y="211">{{ data.fromDate }}</text><text x="698" y="211" text-anchor="end">{{ data.toDate }}</text><text x="22" y="15">Max {{ maximum }}</text></svg><details><summary>View daily counts</summary><div class="table-scroll"><table><thead><tr><th>Date · UTC</th><th>Game runs</th></tr></thead><tbody><tr *ngFor="let day of data.daily"><td>{{ day.date }}</td><td>{{ day.gameRuns | number }}</td></tr></tbody></table></div></details></article>
+      <article class="chart"><h3>Daily gameplay</h3><div class="daily-chart-scroll" tabindex="0" role="region" aria-label="Daily gameplay chart. Scroll horizontally to see every date.">
+        <svg *ngIf="chart as plot" [attr.viewBox]="'0 0 ' + plot.width + ' ' + plot.height" [style.min-width.px]="plot.width" role="img" aria-label="Recorded game runs by UTC day, with daily dates and game-count axis labels">
+          <title>Daily gameplay. Dates use day/month and UTC; the vertical axis shows game runs.</title>
+          <g *ngFor="let tick of plot.ticks" class="y-tick"><line [attr.x1]="plot.left" [attr.x2]="plot.right" [attr.y1]="tick.y" [attr.y2]="tick.y" stroke="var(--border)"/><text [attr.x]="plot.left - 10" [attr.y]="tick.y + 4" text-anchor="end">{{ tick.value | number }}</text></g>
+          <line [attr.x1]="plot.left" [attr.x2]="plot.left" [attr.y1]="plot.top" [attr.y2]="plot.bottom" stroke="var(--border-strong)"/>
+          <path [attr.d]="plot.path" stroke="var(--accent)" stroke-width="3" fill="none"/>
+          <g *ngFor="let point of plot.points" class="daily-point">
+            <circle [attr.cx]="point.x" [attr.cy]="point.y" r="3" fill="var(--accent)"><title>{{ point.date }}: {{ point.value }} runs</title></circle>
+            <line [attr.x1]="point.x" [attr.x2]="point.x" [attr.y1]="plot.bottom" [attr.y2]="plot.bottom + 5" stroke="var(--border-strong)"/>
+            <text class="day-label" [attr.transform]="'translate(' + point.x + ',' + (plot.bottom + 16) + ') rotate(-55)'" text-anchor="end">{{ point.label }}</text>
+          </g>
+          <text x="8" y="13">Runs</text><text [attr.x]="plot.right" [attr.y]="plot.height - 4" text-anchor="end">Day/month · UTC</text>
+        </svg></div><details><summary>View daily counts</summary><div class="table-scroll"><table><thead><tr><th>Date · UTC</th><th>Game runs</th></tr></thead><tbody><tr *ngFor="let day of data.daily"><td>{{ day.date }}</td><td>{{ day.gameRuns | number }}</td></tr></tbody></table></div></details></article>
       <article class="chart"><h3>Games players chose</h3><div class="game-bar" *ngFor="let game of data.games"><div><span>{{ game.name }}</span><strong>{{ game.gameRuns | number }} <small>({{ game.share | number:'1.0-1' }}%)</small></strong></div><div class="bar-track" aria-hidden="true"><span [style.width.%]="width(game.gameRuns)"></span></div></div></article>
     </div>
     <p class="export-note">Download includes a branded PNG, an English LinkedIn post, aggregate CSV data and metric definitions. No personal data is included.</p>
