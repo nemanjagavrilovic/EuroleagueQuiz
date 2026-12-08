@@ -1,4 +1,4 @@
-<main class="shell grid-page">
+<main class="shell grid-page" appVisualViewport>
   <header class="game-header">
     <div class="game-links"><a routerLink="/" class="back-link">← All games</a><a routerLink="/scoring" fragment="player-grid" class="scoring-guide-link">How points work</a></div>
     <div class="title-row"><div><p class="eyebrow">CONNECT THE CLUBS</p><h1>Player Grid</h1></div><span class="difficulty-badge">{{ selectedDifficulty }}</span></div>
@@ -43,42 +43,41 @@
       <p class="grid-caption">Find a player for each club intersection.</p>
     </section>
 
-    <section class="search-panel" [class.active-search]="!attemptCompleted" aria-label="Find a player">
-      <p class="eyebrow">MAKE THE CONNECTION</p>
-      <h2>{{ gridRevealed ? 'Answers revealed' : isGridComplete() ? 'Grid complete' : attemptCompleted ? 'Daily attempt complete' : 'Who’s the connection?' }}</h2>
-      <div class="completion-message" *ngIf="isGridComplete()" role="status"><div><strong>Nothing but net.</strong><span>You found all nine connections!</span></div><a routerLink="/">Explore games →</a></div>
-      <div class="revealed-message" *ngIf="gridRevealed && !isGridComplete()" role="status"><strong>Grid revealed</strong><span>{{ guessedCount }} of 9 guessed. Your answers stay green; revealed answers are red.</span><a routerLink="/">Explore games →</a></div>
-      <button *ngIf="practice && attemptCompleted" class="primary new-practice-button" type="button" (click)="newPracticeGrid()">New practice grid</button>
-      <p class="guest-score-note">{{ practice ? 'Practice is unlimited and does not affect the leaderboard.' : ranked && dailyAttempt?.leaderboardEligible ? (dailyAttempt!.scoringVersion >= 2 ? 'Each ranked level contributes points to your daily Grid total.' : 'This saved grid uses its original scoring rules.') : 'This daily score is saved but does not enter the leaderboard.' }}</p>
-      <p class="guest-score-note" *ngIf="attemptCompleted && dailyAttempt as attempt">You earned <strong>{{ attempt.leaderboardEligible ? attempt.leaderboardPoints : attempt.score }} / {{ attempt.leaderboardEligible ? attempt.maxLeaderboardPoints : 100 }} {{ attempt.leaderboardEligible ? 'leaderboard points' : 'daily points' }}</strong>.</p>
-      <p class="daily-return" *ngIf="attemptCompleted && !practice">Today’s {{ selectedDifficulty }} grid is complete. Choose another level to keep playing.</p>
+    <div class="grid-sidebar" [class.search-active]="!attemptCompleted">
+      <section class="search-panel" [class.active-search]="!attemptCompleted" aria-label="Find a player">
+        <h2>{{ gridRevealed ? 'Answers revealed' : isGridComplete() ? 'Grid complete' : attemptCompleted ? 'Daily attempt complete' : 'Find a player' }}</h2>
+        <div class="completion-message" *ngIf="isGridComplete()" role="status"><div><strong>Nothing but net.</strong><span>You found all nine connections!</span></div><a routerLink="/">Explore games →</a></div>
+        <div class="revealed-message" *ngIf="gridRevealed && !isGridComplete()" role="status"><strong>Grid revealed</strong><span>{{ guessedCount }} of 9 guessed. Your answers stay green; revealed answers are red.</span><a routerLink="/">Explore games →</a></div>
+        <button *ngIf="practice && attemptCompleted" class="primary new-practice-button" type="button" (click)="newPracticeGrid()">New practice grid</button>
+        <p class="guest-score-note" *ngIf="attemptCompleted && dailyAttempt as attempt">You earned <strong>{{ attempt.leaderboardEligible ? attempt.leaderboardPoints : attempt.score }} / {{ attempt.leaderboardEligible ? attempt.maxLeaderboardPoints : 100 }} {{ attempt.leaderboardEligible ? 'leaderboard points' : 'daily points' }}</strong>.</p>
+        <p class="daily-return" *ngIf="attemptCompleted && !practice">Today’s {{ selectedDifficulty }} grid is complete. Choose another level to keep playing.</p>
 
-      <div class="answer-section" *ngIf="!attemptCompleted">
-        <div class="answer-entry">
-          <label for="player-search" class="search-label">Search players</label>
-          <div class="search-control"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
-            <input #playerSearch id="player-search" type="search" role="combobox" [value]="searchTerm" [readOnly]="pendingCells.length > 0 || checkingPlayer || revealing" [attr.aria-busy]="checkingPlayer || revealing" placeholder="Search first or last name…" (input)="onSearch($any($event.target).value)" (keydown)="onSearchKeydown($event)" autocomplete="off" aria-autocomplete="list" aria-controls="player-suggestions" [attr.aria-expanded]="playerResults.length > 0" [attr.aria-activedescendant]="activeResultIndex >= 0 ? 'player-option-' + activeResultIndex : null" aria-describedby="grid-feedback">
+        <div class="answer-section mobile-player-search" *ngIf="!attemptCompleted">
+          <div class="answer-entry">
+            <label for="player-search" class="search-label mobile-player-label">Search players</label>
+            <div class="search-control"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+              <input #playerSearch id="player-search" class="mobile-player-input" type="search" role="combobox" [value]="searchTerm" [readOnly]="pendingCells.length > 0 || checkingPlayer || revealing" [attr.aria-busy]="checkingPlayer || revealing" placeholder="Search first or last name…" (input)="onSearch($any($event.target).value)" (keydown)="onSearchKeydown($event)" autocomplete="off" aria-autocomplete="list" aria-controls="player-suggestions" [attr.aria-expanded]="playerResults.length > 0" [attr.aria-activedescendant]="activeResultIndex >= 0 ? 'player-option-' + activeResultIndex : null" aria-describedby="grid-feedback">
+            </div>
+            <div class="feedback-slot" id="grid-feedback" aria-live="polite" aria-atomic="true">
+              <p *ngIf="checkingPlayer">Checking club history…</p>
+              <p *ngIf="!checkingPlayer && searchingPlayers">Finding players…</p>
+              <p *ngIf="!checkingPlayer && searchError" class="search-feedback">{{ searchError }}</p>
+              <p *ngIf="!checkingPlayer && !searchError && pendingCells.length > 1" class="hint">{{ selectedPlayer?.displayName }} fits multiple squares. Tap a highlighted square.</p>
+              <p *ngIf="!checkingPlayer && !searchingPlayers && !searchError && pendingCells.length === 0">{{ searchCompleted && playerResults.length === 0 ? 'No matching players. Try another name.' : 'Type at least two letters. Select a suggestion to submit.' }}</p>
+            </div>
+            <ul #suggestionsList id="player-suggestions" class="suggestions" *ngIf="playerResults.length > 0" role="listbox">
+              <li *ngFor="let player of playerResults; let i = index" [id]="'player-option-' + i" [class.active]="i === activeResultIndex" role="option" [attr.aria-selected]="i === activeResultIndex" (mousedown)="$event.preventDefault()" (click)="selectPlayer(player)"><strong>{{ player.displayName }}</strong><small>{{ player.nationality || 'Unknown nationality' }}</small></li>
+            </ul>
           </div>
-          <div class="feedback-slot" id="grid-feedback" aria-live="polite" aria-atomic="true">
-            <p *ngIf="checkingPlayer">Checking club history…</p>
-            <p *ngIf="!checkingPlayer && searchingPlayers">Finding players…</p>
-            <p *ngIf="!checkingPlayer && searchError" class="search-feedback">{{ searchError }}</p>
-            <p *ngIf="!checkingPlayer && !searchError && pendingCells.length > 1" class="hint">{{ selectedPlayer?.displayName }} fits multiple squares. Tap a highlighted square.</p>
-            <p *ngIf="!checkingPlayer && !searchingPlayers && !searchError && pendingCells.length === 0">{{ searchCompleted && playerResults.length === 0 ? 'No matching players. Try another name.' : 'Select a player from the suggestions to submit.' }}</p>
-          </div>
-          <ul #suggestionsList id="player-suggestions" class="suggestions" *ngIf="playerResults.length > 0" role="listbox">
-            <li *ngFor="let player of playerResults; let i = index" [id]="'player-option-' + i" [class.active]="i === activeResultIndex" role="option" [attr.aria-selected]="i === activeResultIndex" (mousedown)="$event.preventDefault()" (click)="selectPlayer(player)"><strong>{{ player.displayName }}</strong><small>{{ player.nationality || 'Unknown nationality' }}</small></li>
-          </ul>
         </div>
-        <div class="search-empty" *ngIf="!checkingPlayer && !searchingPlayers && !searchCompleted && playerResults.length === 0 && pendingCells.length === 0 && !searchError"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17"/><path d="M7 24h34M24 7v34M12 12c16 2 22 13 24 24M36 12c-16 2-22 13-24 24"/></svg><p>Your next connection starts here.</p><span>Type at least two letters to find a player.</span></div>
-      </div>
-    </section>
+      </section>
 
-    <aside class="grid-guide" aria-label="How to play Player Grid">
-      <p class="eyebrow">THE GAME PLAN</p><h2>Nine squares.<br>All your knowledge.</h2>
-      <ol><li><strong>Read the clubs</strong><span>Match a club across the top with one down the side.</span></li><li><strong>Find their connection</strong><span>Search for a player who represented both clubs in the available EuroLeague seasons.</span></li><li><strong>Fill the grid</strong><span>Some players fit more than one square. Choose a highlighted square when prompted.</span></li></ol>
-      <div class="guide-tip"><strong>{{ practice ? 'Practice' : 'Points' }}</strong><p *ngIf="!practice">Correct connections earn points. Revealed squares earn zero. Wrong guesses don’t deduct points.</p><p *ngIf="!practice">Each difficulty has its own daily grid and saved progress.</p><p *ngIf="practice">Play fresh grids as often as you like.</p><a routerLink="/scoring" fragment="player-grid">See scoring rules →</a></div>
-      <div class="colour-key"><span><i></i>Your answer</span><span><i></i>Revealed</span></div>
-    </aside>
+      <aside class="grid-guide" aria-label="How to play Player Grid">
+        <h2>How to play</h2>
+        <ol><li><strong>Read the clubs</strong><span>Match a club across the top with one down the side.</span></li><li><strong>Find their connection</strong><span>Search for a player who represented both clubs in the available EuroLeague seasons.</span></li><li><strong>Fill the grid</strong><span>Some players fit more than one square. Choose a highlighted square when prompted.</span></li></ol>
+        <div class="guide-tip"><strong>{{ practice ? 'Practice' : 'Points' }}</strong><p class="guest-score-note">{{ practice ? 'Practice is unlimited and does not affect the leaderboard.' : ranked && dailyAttempt?.leaderboardEligible ? (dailyAttempt!.scoringVersion >= 2 ? 'Each ranked level contributes points to your daily Grid total.' : 'This saved grid uses its original scoring rules.') : 'This daily score is saved but does not enter the leaderboard.' }}</p><p *ngIf="!practice">Correct connections earn points. Revealed squares earn zero. Wrong guesses don’t deduct points.</p><p *ngIf="!practice">Each difficulty has its own daily grid and saved progress.</p><p *ngIf="practice">Play fresh grids as often as you like.</p><a routerLink="/scoring" fragment="player-grid">See scoring rules →</a></div>
+        <div class="colour-key"><span><i></i>Your answer</span><span><i></i>Revealed</span></div>
+      </aside>
+    </div>
   </div>
 </main>

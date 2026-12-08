@@ -7,14 +7,15 @@ import { DailyGridAttempt, DataApiService, GridCell, GridDefinition, Player } fr
 import { BasketballLoaderComponent } from './basketball-loader.component';
 import { createGuestUuid } from './guest-identity';
 import { AnalyticsService } from './analytics.service';
+import { VisualViewportDirective } from './shared/visual-viewport/visual-viewport.directive';
 import { GuestGameInvitationComponent } from './shared/guest-game-invitation/guest-game-invitation.component';
 
 @Component({
   selector: 'app-grid-game',
   standalone: true,
-  imports: [NgFor, NgIf, RouterLink, BasketballLoaderComponent, GuestGameInvitationComponent],
+  imports: [NgFor, NgIf, RouterLink, BasketballLoaderComponent, GuestGameInvitationComponent, VisualViewportDirective],
   templateUrl: './grid-game.component.html',
-  styleUrl: './grid-game.component.css',
+  styleUrls: ['./grid-game.component.css', './shared/mobile-player-search/mobile-player-search.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class GridGameComponent {

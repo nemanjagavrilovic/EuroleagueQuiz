@@ -1,0 +1,15 @@
+/* Shared mobile-only treatment; desktop search layouts keep their own styles. */
+@media (max-width: 600px) {
+  :host .mobile-player-search .mobile-player-label {
+    position: static; width: auto; height: auto; clip: auto; clip-path: none; overflow: visible;
+    display: block; margin: 0 0 6px; padding: 0;
+    color: var(--accent-soft); font-size: 12px; font-weight: 800; line-height: 1.3;
+  }
+  :host .mobile-player-search .mobile-player-input {
+    font-size: 16px; border-color: var(--selected-border);
+  }
+  :host .mobile-player-search .mobile-player-input:hover { border-color: var(--accent); }
+  :host .mobile-player-search .mobile-player-input:focus-visible {
+    border-color: var(--accent); outline: 2px solid var(--selected-border); outline-offset: 2px;
+  }
+}

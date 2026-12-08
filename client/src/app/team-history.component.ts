@@ -1,3 +1,4 @@
+import { VisualViewportDirective } from './shared/visual-viewport/visual-viewport.directive';
 import { afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Injector, OnInit, ViewChild, inject } from '@angular/core';
 import { NgFor, NgIf } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -11,9 +12,9 @@ import { GuestGameInvitationComponent } from './shared/guest-game-invitation/gue
 @Component({
   selector: 'app-team-history',
   standalone: true,
-  imports: [NgFor, NgIf, RouterLink, BasketballLoaderComponent, GuestGameInvitationComponent],
+  imports: [NgFor, NgIf, RouterLink, BasketballLoaderComponent, GuestGameInvitationComponent, VisualViewportDirective],
   templateUrl: './team-history.component.html',
-  styleUrl: './team-history.component.css',
+  styleUrls: ['./team-history.component.css', './shared/mobile-player-search/mobile-player-search.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TeamHistoryComponent implements OnInit {
