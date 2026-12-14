@@ -19,7 +19,8 @@ using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddScoped<PlayerGuessTrackingFilter>();
+builder.Services.AddControllers(options => options.Filters.AddService<PlayerGuessTrackingFilter>());
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddApplication();

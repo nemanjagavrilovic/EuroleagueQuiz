@@ -9,6 +9,10 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddScoped<IPlayerService, PlayerService>();
+        services.AddMemoryCache();
+        services.AddScoped<PlayerGuessCollector>();
+        services.AddScoped<IPlayerGuessCollector>(sp => sp.GetRequiredService<PlayerGuessCollector>());
+        services.AddScoped<PlayerPopularityService>();
         services.AddScoped<ITeamService, TeamService>();
         services.AddScoped<ISeasonService, SeasonService>();
         services.AddScoped<IGridService, GridService>();
@@ -28,6 +32,7 @@ public static class DependencyInjection
         services.AddScoped<IContactService, ContactService>();
         services.AddScoped<ILeaderboardService, LeaderboardService>();
         services.AddScoped<ILeagueService, LeagueService>();
+        services.AddScoped<AdminLeagueService>();
         return services;
     }
 }

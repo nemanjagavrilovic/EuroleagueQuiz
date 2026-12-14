@@ -19,6 +19,8 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("Postgres")
             ?? throw new InvalidOperationException("ConnectionStrings:Postgres is not configured.");
 
+        services.AddScoped<IPlayerPopularityRepository, PlayerPopularityRepository>();
+        services.AddScoped<IAdminLeagueRepository, AdminLeagueRepository>();
         services.AddScoped<GameAttemptAuditInterceptor>();
         services.AddDbContext<EuroleagueDbContext>((serviceProvider, options) =>
         {

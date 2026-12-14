@@ -516,6 +516,34 @@ public sealed class LeagueServiceTests
         public Task SendAsync(LeagueOwnershipEmail email,CancellationToken ct)
         {Messages.Add(email);OnSend?.Invoke();return Failure is null?Task.CompletedTask:Task.FromException(Failure);}
     }
+    [Fact]
+    public async Task Names_are_globally_unique_for_create_and_rename_ignoring_case_and_outer_spaces()
+    {
+        var (service,repo,_)=Setup();var first=await service.CreateAsync(Owner,new("Hoop Club",["grid"]),default);
+        Assert.Equal(409,(await Assert.ThrowsAsync<LeagueActionException>(()=>service.CreateAsync(Friend,new("  hoop club  ",["grid"]),default))).StatusCode);
+        var second=await service.CreateAsync(Friend,new("Other league",["grid"]),default);
+        Assert.Equal(409,(await Assert.ThrowsAsync<LeagueActionException>(()=>service.UpdateNameAsync(Friend,second.League.Id,new("HOOP CLUB"),default))).StatusCode);
+        Assert.Equal("Other league",(await service.GetAsync(Friend,second.League.Id,default)).Name);
+        Assert.Equal("HOOP CLUB",(await service.UpdateNameAsync(Owner,first.League.Id,new("HOOP CLUB"),default)).Name);
+        await service.DeleteAsync(Owner,first.League.Id,default);
+        Assert.Equal("Hoop Club",(await service.UpdateNameAsync(Friend,second.League.Id,new("Hoop Club"),default)).Name);
+    }
+    [Fact]
+    public async Task Database_name_conflicts_racing_with_prechecks_return_409_without_mutating_leagues()
+    {
+        var (service,repo,_)=Setup();var first=await service.CreateAsync(Owner,new("Original",["grid"]),default);repo.NameRace=true;
+        Assert.Equal(409,(await Assert.ThrowsAsync<LeagueActionException>(()=>service.CreateAsync(Friend,new("Fresh",["grid"]),default))).StatusCode);
+        Assert.Equal(409,(await Assert.ThrowsAsync<LeagueActionException>(()=>service.UpdateNameAsync(Owner,first.League.Id,new("Fresh"),default))).StatusCode);
+        Assert.Equal("Original",Assert.Single(repo.Leagues).Name);
+    }
+    [Fact]
+    public void League_model_enforces_case_normalized_unique_names_in_postgresql()
+    {
+        using var db=new EuroleagueDbContext(new DbContextOptionsBuilder<EuroleagueDbContext>().UseNpgsql("Host=localhost;Database=offline;Username=unused;Password=unused").Options);
+        var league=db.Model.FindEntityType(typeof(League))!;
+        Assert.Equal("upper(btrim(\"Name\"))",league.FindProperty("NormalizedName")!.GetComputedColumnSql());
+        Assert.Contains(league.GetIndexes(),i=>i.IsUnique&&i.Properties.Single().Name=="NormalizedName");
+    }
     private sealed class Codes:ILeagueAccessCodes
     {public string Generate()=>"AB2CD3";public string Hash(string code)=>"hash:"+code;public bool Verify(string hash,string code)=>hash==Hash(code);}
     private sealed class Clock:TimeProvider {public override DateTimeOffset GetUtcNow()=>new(Now);}
@@ -527,7 +555,8 @@ public sealed class LeagueServiceTests
     }
     private sealed class MemoryRepository:ILeagueRepository
     {
-        public readonly List<League> Leagues=[];public readonly List<LeagueMember> Members=[];public bool Active=true;public readonly HashSet<Guid> InactiveUsers=[];public LeagueWriteResult TransferResult=LeagueWriteResult.Applied;public LeagueWriteResult JoinResult=LeagueWriteResult.Applied;
+        public readonly List<League> Leagues=[];public readonly List<LeagueMember> Members=[];public bool Active=true;public bool NameRace;public readonly HashSet<Guid> InactiveUsers=[];public LeagueWriteResult TransferResult=LeagueWriteResult.Applied;public LeagueWriteResult JoinResult=LeagueWriteResult.Applied;
+        public Task<bool> IsNameTakenAsync(string name,Guid? exceptId,CancellationToken ct)=>Task.FromResult(Leagues.Any(l=>l.Id!=exceptId&&l.Name.Trim().ToUpperInvariant()==name.Trim().ToUpperInvariant()));
         public Task<LeagueEmailRecipient?> GetEmailRecipientAsync(Guid userId,CancellationToken ct)=>Task.FromResult<LeagueEmailRecipient?>(new($"{userId}@example.invalid","New owner"));
         public Task<bool> IsActiveUserAsync(Guid userId,CancellationToken ct)=>Task.FromResult(Active&&!InactiveUsers.Contains(userId));
         public Task<(IReadOnlyList<LeagueListItem> Items,int Total)> ListAsync(Guid userId,int page,int size,CancellationToken ct){var items=Leagues.Where(l=>Members.Any(m=>m.LeagueId==l.Id&&m.UserId==userId)).Select(l=>new LeagueListItem(l,Members.Count(m=>m.LeagueId==l.Id),LeagueParticipation.FromDate(l.CreatedAtUtc,Members.Single(m=>m.LeagueId==l.Id&&m.UserId==userId).JoinedAtUtc))).ToArray();return Task.FromResult(((IReadOnlyList<LeagueListItem>)items,items.Length));}
@@ -536,7 +565,7 @@ public sealed class LeagueServiceTests
         public Task<LeagueMember?> GetMembershipAsync(Guid id,Guid userId,CancellationToken ct)=>Task.FromResult(Members.Find(m=>m.LeagueId==id&&m.UserId==userId));
         public Task<int> MemberCountAsync(Guid id,CancellationToken ct)=>Task.FromResult(Members.Count(m=>m.LeagueId==id));
         public Task<IReadOnlyList<LeagueMemberInfo>> GetMembersAsync(Guid id,CancellationToken ct)=>Task.FromResult<IReadOnlyList<LeagueMemberInfo>>(Members.Where(m=>m.LeagueId==id).Select(m=>new LeagueMemberInfo(m.UserId,m.UserId==Owner?"Owner":m.UserId==Friend?"Friend":"Stranger",m.JoinedAtUtc,m.EligibleFrom)).ToArray());
-        public Task AddAsync(League league,LeagueMember owner,CancellationToken ct){Leagues.Add(league);Members.Add(owner);return Task.CompletedTask;}
+        public Task AddAsync(League league,LeagueMember owner,CancellationToken ct){if(NameRace)throw new LeagueNameConflictException();Leagues.Add(league);Members.Add(owner);return Task.CompletedTask;}
         public Task<LeagueWriteResult> JoinAsync(Guid id,Guid userId,string expectedCodeHash,DateTime now,CancellationToken ct){if(JoinResult!=LeagueWriteResult.Applied)return Task.FromResult(JoinResult);var league=Leagues.Single(l=>l.Id==id);var from=LeagueParticipation.FromDate(league.CreatedAtUtc,now);Members.Add(new(){LeagueId=id,UserId=userId,JoinedAtUtc=now,EligibleFrom=from});return Task.FromResult(LeagueWriteResult.Applied);}
         public Task<LeagueWriteResult> TransferOwnershipAsync(Guid id,Guid ownerId,Guid newOwnerId,CancellationToken ct)
         {
@@ -550,7 +579,7 @@ public sealed class LeagueServiceTests
         {
             var league=Leagues.Single(l=>l.Id==id);
             if(league.OwnerId!=ownerId)return Task.FromResult(LeagueWriteResult.Forbidden);
-            league.Name=name;return Task.FromResult(LeagueWriteResult.Applied);
+            if(NameRace)throw new LeagueNameConflictException();league.Name=name;return Task.FromResult(LeagueWriteResult.Applied);
         }
         public Task<LeagueWriteResult> DeleteAsync(Guid id,Guid ownerId,CancellationToken ct)
         {

@@ -6,7 +6,7 @@ using EuroleagueQuiz.Domain.Repositories;
 
 namespace EuroleagueQuiz.Application.Services;
 
-public sealed class DailyMysteryPlayerService(IDailyGameRepository repository, ICareerGamesService games, IPlayerService players, TimeProvider clock) : IDailyMysteryPlayerService
+public sealed class DailyMysteryPlayerService(IDailyGameRepository repository, ICareerGamesService games, IPlayerService players, TimeProvider clock, IPlayerGuessCollector? guesses = null) : IDailyMysteryPlayerService
 {
     public const string Game = "mystery-player";
     public Task<DailyMysteryPlayerDto> StartAsync(DailyAttemptIdentity identity, CancellationToken ct) => ExecuteAsync(identity, null, ct);
@@ -49,6 +49,7 @@ public sealed class DailyMysteryPlayerService(IDailyGameRepository repository, I
                         if (request.PlayerId != definition.Player.Id && await players.GetByIdAsync(request.PlayerId.Value, ct) is null)
                             throw new ArgumentException("Player not found.");
                         state.UsedPlayerIds.Add(request.PlayerId.Value);
+                        guesses?.Add(Game, request.PlayerId.Value, request.CommandId);
                     }
                     state.Commands.Add(request.CommandId);
                     if (!request.Skip && request.PlayerId == definition.Player.Id)

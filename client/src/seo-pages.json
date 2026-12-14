@@ -73,5 +73,10 @@
     "path": "/game/higher-lower",
     "title": "Higher or Lower EuroLeague Stats Quiz | Pick & Roll",
     "description": "Guess whether a player’s season statistic is higher or lower. Answer ten daily questions, build points and decide when to bank your score."
+  },
+  {
+    "path": "/popular-players",
+    "title": "Most Searched EuroLeague Players | Pick & Roll",
+    "description": "See which basketball players the Pick & Roll community selects most often in its EuroLeague quizzes. Explore daily, weekly, monthly and all-time player picks."
   }
 ]

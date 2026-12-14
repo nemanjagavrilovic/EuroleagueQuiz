@@ -8,12 +8,13 @@ namespace EuroleagueQuiz.Application.Services;
 
 public sealed class TeamHistoryGameService : ITeamHistoryGameService
 {
+    private readonly IPlayerGuessCollector? _guesses;
     private readonly IPlayerTeamSeasonRepository _relationships;
     private static readonly ConcurrentDictionary<Guid, RoundState> Rounds = new();
     private static readonly SemaphoreSlim CandidateLock = new(1, 1);
     private static IReadOnlyList<Candidate>? CandidateCache;
 
-    public TeamHistoryGameService(IPlayerTeamSeasonRepository relationships) => _relationships = relationships;
+    public TeamHistoryGameService(IPlayerTeamSeasonRepository relationships, IPlayerGuessCollector? guesses = null) { _relationships = relationships; _guesses = guesses; }
 
     public async Task<TeamHistoryRoundDto> StartAsync(CancellationToken cancellationToken)
     {
@@ -72,6 +73,7 @@ public sealed class TeamHistoryGameService : ITeamHistoryGameService
         if (!request.Skip && request.PlayerId is null)
             throw new ArgumentException("Select a player or skip the round.");
 
+        if (!request.Skip && request.PlayerId is long selected) _guesses?.Add("team-history", selected);
         round.Attempts++;
         if (!request.Skip && request.PlayerId == round.PlayerId)
         {

@@ -45,12 +45,14 @@ public sealed class LeagueService(ILeagueRepository repository, ILeaderboardRepo
         await Active(userId,ct);
         var name=ValidateName(request.Name);
         var games=ValidateGames(request.Games);
+        if (await repository.IsNameTakenAsync(name, null, ct)) throw NameConflict();
         var now=clock.GetUtcNow().UtcDateTime;var today=DateOnly.FromDateTime(now);
         var starts=today; // Start is retained in the request only for older clients; scheduling is no longer used.
         var code=codes.Generate();
         var league=new League {Name=name,OwnerId=userId,CreatedAtUtc=now,StartsOn=starts,AccessCodeHash=codes.Hash(code)};
         league.Games=games.Select(g=>new LeagueGame{LeagueId=league.Id,Game=g}).ToList();
-        await repository.AddAsync(league,new LeagueMember{LeagueId=league.Id,UserId=userId,JoinedAtUtc=now,EligibleFrom=starts},ct);
+        try { await repository.AddAsync(league,new LeagueMember{LeagueId=league.Id,UserId=userId,JoinedAtUtc=now,EligibleFrom=starts},ct); }
+        catch (LeagueNameConflictException) { throw NameConflict(); }
         return new(await Dto(league,userId,ct),code);
     }
     public async Task<LeagueDto> JoinAsync(Guid userId,Guid id,JoinLeagueRequest request,CancellationToken ct)
@@ -94,6 +96,7 @@ public sealed class LeagueService(ILeagueRepository repository, ILeaderboardRepo
         }
         return result;
     }
+    private static LeagueActionException NameConflict() => new(409,"This league name is already taken. Choose another name.");
     private static string ValidateName(string? value)
     {
         var name = value?.Trim() ?? "";
@@ -106,7 +109,10 @@ public sealed class LeagueService(ILeagueRepository repository, ILeaderboardRepo
         var league = await Member(userId, id, ct);
         if (league.OwnerId != userId)
             throw new LeagueActionException(403, "Only the owner can rename this league.");
-        CheckWrite(await repository.UpdateNameAsync(id, userId, ValidateName(request.Name), ct));
+        var name = ValidateName(request.Name);
+        if (await repository.IsNameTakenAsync(name,id,ct)) throw NameConflict();
+        try { CheckWrite(await repository.UpdateNameAsync(id, userId, name, ct)); }
+        catch (LeagueNameConflictException) { throw NameConflict(); }
         return await GetAsync(userId, id, ct);
     }
     public async Task DeleteAsync(Guid userId, Guid id, CancellationToken ct)

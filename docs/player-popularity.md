@@ -1,0 +1,11 @@
+# Public player popularity
+
+The public `/popular-players` page and anonymous `GET /api/players/popular?period=week&page=1` display aggregate submitted player picks. Correct and incorrect choices both count across guests, daily Ranked and Practice. Covered modes: Grid, Team History, Mystery Player and Starting Five. Missing Club, Career Order and Higher or Lower do not ask users to select player names and do not generate entries.
+
+Typing/search API calls, skips, reveals, Grid placement clicks and guesses ignored because a daily round has completed are excluded. Game services collect selections only inside accepted player-guess branches. A global action filter persists the collection after a successful action, after daily game transactions have committed. Failed actions do not flush events; statistics storage errors are logged without failing gameplay. Daily command IDs are event keys and duplicate submissions/retries use PostgreSQL ON CONFLICT DO NOTHING. Practice games lack command IDs, so each accepted request receives its own event ID.
+
+Events contain only ID, player ID, game and UTC timestamp, with no account/guest IDs, entered text or IP addresses. The database inserts only existing player IDs. Unknown IDs cannot create a popularity entry. No answers, correctness flags, private leagues or user activity histories are exposed. This is a pick count, not unique users or an answer guide.
+
+Today, this week (Monday), this month and all time use UTC. Results have 10 players per page, sorted by pick count then player ID, and are cached for 60 seconds. Rank is an ordered position, not a competitive scoring rank. Historical picks were not collected reliably and are not backfilled. The page displays the first recorded event date, empty states, error/retry and pagination. It is linked from navigation/footer and included in SEO metadata and the generated sitemap.
+
+Migration **PlayerGuessPopularity** creates PlayerGuessEvents and indexes. It is prepared only; no migration has been applied. Apply pending migrations yourself to your chosen database before using the new public statistics API. No existing points, player data or user records are changed. Existing guest/registered mobile clients are covered by the same API instrumentation, without a mobile release.

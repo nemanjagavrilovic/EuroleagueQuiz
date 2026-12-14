@@ -11,6 +11,7 @@ public sealed class EuroleagueDbContext : IdentityDbContext<ApplicationUser, Ide
     public EuroleagueDbContext(DbContextOptions<EuroleagueDbContext> options) : base(options) { }
 
     public DbSet<PlayerSeasonStatistics> PlayerSeasonStatistics => Set<PlayerSeasonStatistics>();
+    public DbSet<PlayerGuessEvent> PlayerGuessEvents => Set<PlayerGuessEvent>();
     public DbSet<Player> Players => Set<Player>();
     public DbSet<Team> Teams => Set<Team>();
     public DbSet<Season> Seasons => Set<Season>();
@@ -31,11 +32,22 @@ public sealed class EuroleagueDbContext : IdentityDbContext<ApplicationUser, Ide
     {
         base.OnModelCreating(modelBuilder);
 
+        modelBuilder.Entity<PlayerGuessEvent>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Id).ValueGeneratedNever();
+            entity.Property(x => x.Game).HasMaxLength(40).IsRequired();
+            entity.HasIndex(x => new { x.OccurredAtUtc, x.PlayerId });
+            entity.HasOne<Player>().WithMany().HasForeignKey(x => x.PlayerId).OnDelete(DeleteBehavior.Restrict);
+        });
+
         modelBuilder.Entity<League>(entity =>
         {
             entity.HasKey(x=>x.Id);
             entity.Property(x=>x.Id).ValueGeneratedNever();
             entity.Property(x=>x.Name).HasMaxLength(60).IsRequired();
+            entity.Property(x=>x.NormalizedName).HasComputedColumnSql("upper(btrim(\"Name\"))", stored: true).IsRequired();
+            entity.HasIndex(x=>x.NormalizedName).IsUnique();
             entity.Property(x=>x.AccessCodeHash).HasMaxLength(512).IsRequired();
             entity.HasIndex(x=>new {x.OwnerId,x.CreatedAtUtc});
             entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x=>x.OwnerId).OnDelete(DeleteBehavior.Restrict);

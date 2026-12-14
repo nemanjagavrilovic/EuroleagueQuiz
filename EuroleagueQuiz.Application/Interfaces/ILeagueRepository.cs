@@ -6,6 +6,7 @@ public enum LeagueWriteResult { Applied, NotFound, Forbidden, CodeChanged, Alrea
 public sealed record LeagueListItem(League League, int MemberCount, DateOnly EligibleFrom);
 public interface ILeagueRepository
 {
+    Task<bool> IsNameTakenAsync(string name, Guid? exceptId, CancellationToken ct);
     Task<LeagueEmailRecipient?> GetEmailRecipientAsync(Guid userId, CancellationToken ct);
     Task<bool> IsActiveUserAsync(Guid userId, CancellationToken ct);
     Task<(IReadOnlyList<LeagueListItem> Items, int Total)> ListAsync(Guid userId, int page, int size, CancellationToken ct);
@@ -50,3 +51,5 @@ public sealed class LeagueActionException(int statusCode, string message) : Exce
 {
     public int StatusCode { get; } = statusCode;
 }
+
+public sealed class LeagueNameConflictException : Exception { public LeagueNameConflictException() : base("This league name is already taken. Choose another name.") { } }

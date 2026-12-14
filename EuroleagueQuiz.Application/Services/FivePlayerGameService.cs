@@ -11,12 +11,14 @@ public sealed class FivePlayerGameService : IFivePlayerGameService
     private const int SecondsPerRound = 24;
     private static readonly ConcurrentDictionary<Guid, GameState> Games = new();
     private readonly IPlayerTeamSeasonRepository _relationships;
+    private readonly IPlayerGuessCollector? _guesses;
     private readonly ITeamRepository _teams;
 
-    public FivePlayerGameService(IPlayerTeamSeasonRepository relationships, ITeamRepository teams)
+    public FivePlayerGameService(IPlayerTeamSeasonRepository relationships, ITeamRepository teams, IPlayerGuessCollector? guesses = null)
     {
         _relationships = relationships;
         _teams = teams;
+        _guesses = guesses;
     }
 
     public async Task<FivePlayerChallengeDto> CreateChallengeAsync(CancellationToken cancellationToken)
@@ -71,6 +73,7 @@ public sealed class FivePlayerGameService : IFivePlayerGameService
 
         if (request.PlayerId.HasValue)
         {
+            if (!round.Completed) _guesses?.Add("five-player", request.PlayerId.Value);
             var relationship = await _relationships.FindForPlayerAndTeamAsync(request.PlayerId.Value, round.Team.Id, cancellationToken);
             if (relationship is not null && round.GuessedPlayerIds.Add(relationship.PlayerId))
             {

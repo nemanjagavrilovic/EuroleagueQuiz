@@ -137,12 +137,24 @@ public sealed class DailyFivePlayerServiceTests
     }
 
     private static DailyFivePlayerRequest Request(DailyFivePlayerDto state, long? player = null, bool skip = false) => new(state.ChallengeId, state.Round.RoundNumber, Guid.NewGuid(), player, skip);
+    [Fact]
+    public async Task Popularity_records_wrong_picks_once_per_command_and_ignores_expired_rounds()
+    {
+        var f=new Fixture();var guest=Guid.NewGuid();var round=await f.Service.StartAsync(guest,default);
+        var command=new DailyFivePlayerRequest(round.ChallengeId,1,Guid.NewGuid(),999);
+        await f.Service.GuessAsync(guest,command,default);await f.Service.GuessAsync(guest,command,default);
+        Assert.Equal(999,Assert.Single(f.Guesses.Events).PlayerId);
+        f.Clock.Now=f.Clock.Now.AddSeconds(25);
+        await f.Service.GuessAsync(guest,new(round.ChallengeId,1,Guid.NewGuid(),998),default);
+        Assert.Single(f.Guesses.Events);
+    }
     private sealed class Fixture
     {
         public MemoryRepository Repository { get; } = new();
         public FakeGames Games { get; } = new();
         public FakeClock Clock { get; } = new();
-        public DailyFivePlayerService Service => new(Repository, Games, Clock);
+        public PlayerGuessCollector Guesses { get; } = new(TimeProvider.System);
+        public DailyFivePlayerService Service => new(Repository, Games, Clock, Guesses);
     }
     private sealed class FakeClock : TimeProvider
     {

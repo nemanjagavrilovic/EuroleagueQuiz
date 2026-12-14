@@ -6,7 +6,7 @@ using EuroleagueQuiz.Domain.Repositories;
 
 namespace EuroleagueQuiz.Application.Services;
 
-public sealed class DailyFivePlayerService(IDailyGameRepository repository, IFivePlayerGameService games, TimeProvider clock) : IDailyFivePlayerService
+public sealed class DailyFivePlayerService(IDailyGameRepository repository, IFivePlayerGameService games, TimeProvider clock, IPlayerGuessCollector? guesses = null) : IDailyFivePlayerService
 {
     public const string Game = "five-player";
     private const int TotalRounds = 5;
@@ -76,6 +76,7 @@ public sealed class DailyFivePlayerService(IDailyGameRepository repository, IFiv
                         else
                         {
                             if (request.PlayerId is null or <= 0) throw new ArgumentException("Select a player or reveal the round.");
+                            guesses?.Add(Game, request.PlayerId.Value, request.CommandId);
                             var player = club.Players.FirstOrDefault(x => x.Id == request.PlayerId);
                             if (player is not null && !round.GuessedPlayerIds.Contains(player.Id))
                             {

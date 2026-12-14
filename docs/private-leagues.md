@@ -109,3 +109,25 @@ The UI refreshes roles/member actions, clears any locally displayed invitation c
 After an ownership transfer is committed, the new owner receives an English email through the existing Resend integration. It uses the same Courtside layout as account confirmation emails, names the league, explains the new management rights and links to `/leagues/{id}`. The recipient is loaded from the new owner's confirmed, active account; the client cannot supply an email destination. Invitation codes, tokens and other members' contact details are never included.
 
 The link uses `Client:BaseUrl`; sending reuses existing `Resend` settings. No additional secrets, configuration keys or migrations are required. Failed or canceled delivery is logged using league/user IDs and failure type, and does not undo ownership or make the transfer fail. Delivery is attempted once after the successful transfer; there is no automatic retry/outbox.
+
+## Unique league names
+
+League names are globally unique, including leagues whose owner accounts were deleted. Creation and rename return HTTP 409 with a friendly message for conflicts. Surrounding spaces and capitalization do not distinguish names; accents and internal spaces remain significant. An owner can keep the current name or change capitalization. Physical deletion frees the name.
+
+The database generates `NormalizedName = upper(btrim("Name"))` and enforces `IX_Leagues_NormalizedName`. The availability query uses that same PostgreSQL expression. A precheck improves feedback; the database constraint prevents concurrent create/rename races, which are mapped to HTTP 409. The frontend preserves input; on create it returns to the name step for correction.
+
+Migration **UniqueLeagueNames** is prepared, never applied by the assistant. It checks for existing case/space duplicates and stops with an explanatory error rather than renaming or deleting leagues. Resolve duplicates yourself before applying it. This read-only query lists collisions:
+
+```sql
+SELECT upper(btrim("Name")) AS normalized_name,
+       array_agg("Id") AS league_ids, array_agg("Name") AS names
+FROM "Leagues"
+GROUP BY upper(btrim("Name"))
+HAVING COUNT(*) > 1;
+```
+
+## Admin league management
+
+Admins can open the profile menu → **Manage leagues** (`/admin/leagues`). The dashboard shows current league count, distinct non-deleted member accounts, non-deleted memberships and the number of leagues whose owner account was deleted. These are existing-data counts, not lifetime-created counts; physically deleted leagues are excluded. Search by league/owner, view game selection and UTC creation dates, and paginate 20 rows at a time. Access codes/hashes and scores are not exposed by this admin list.
+
+`GET /api/admin/leagues?search=&page=1` and `DELETE /api/admin/leagues/{id}` require the Admin role plus an active, confirmed administrator verified in the database. Admin deletion also works for leagues with deleted owners. It uses the league-row lock, removes only league data through existing cascades, and preserves accounts, daily attempts/global scores and other leagues. The UI requires the shared danger confirmation. Every successful or denied deletion is recorded as `League.AdminDeleted`, with actor and league ID; the admin-action rate limit applies. No admin feature migration is needed beyond the unique-name migration described above. No migration or live deletion was executed during implementation.

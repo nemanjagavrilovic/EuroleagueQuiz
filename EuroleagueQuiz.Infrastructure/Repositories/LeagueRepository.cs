@@ -4,10 +4,20 @@ using EuroleagueQuiz.Application.Interfaces;
 using EuroleagueQuiz.Domain.Entities;
 using EuroleagueQuiz.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 namespace EuroleagueQuiz.Infrastructure.Repositories;
 
 public sealed class LeagueRepository(EuroleagueDbContext db) : ILeagueRepository
 {
+    private const string NameIndex = "IX_Leagues_NormalizedName";
+    private static bool IsNameConflict(DbUpdateException exception) => exception.InnerException is PostgresException
+        { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: NameIndex };
+    public Task<bool> IsNameTakenAsync(string name, Guid? exceptId, CancellationToken ct)
+    {
+        var query = db.Leagues.FromSqlInterpolated($"SELECT * FROM \"Leagues\" WHERE \"NormalizedName\" = upper(btrim({name}))").AsNoTracking();
+        if (exceptId is Guid id) query = query.Where(l => l.Id != id);
+        return query.AnyAsync(ct);
+    }
     private IQueryable<League> Visible => db.Leagues.Where(l=>db.Users.Any(u=>u.Id==l.OwnerId&&!u.IsDeleted));
     public Task<LeagueEmailRecipient?> GetEmailRecipientAsync(Guid userId, CancellationToken ct) => db.Users.AsNoTracking()
         .Where(user => user.Id == userId && !user.IsDeleted && user.EmailConfirmed && user.Email != null && user.Email != "")
@@ -35,10 +45,14 @@ public sealed class LeagueRepository(EuroleagueDbContext db) : ILeagueRepository
         (from member in db.LeagueMembers.AsNoTracking() join user in db.Users.AsNoTracking() on member.UserId equals user.Id
          where member.LeagueId==id&&!user.IsDeleted select new LeagueMemberInfo(user.Id,user.DisplayName,member.JoinedAtUtc,member.EligibleFrom)).ToListAsync(ct);
     public async Task AddAsync(League league,LeagueMember owner,CancellationToken ct)
-    {db.Leagues.Add(league);db.LeagueMembers.Add(owner);await db.SaveChangesAsync(ct);}
+    {
+        db.Leagues.Add(league);db.LeagueMembers.Add(owner);
+        try { await db.SaveChangesAsync(ct); }
+        catch (DbUpdateException exception) when (IsNameConflict(exception)) { throw new LeagueNameConflictException(); }
+    }
     private async Task<LeagueWriteResult> Locked(Guid id,Func<League,Task<LeagueWriteResult>> operation,CancellationToken ct)
     {
-        return await db.Database.CreateExecutionStrategy().ExecuteAsync(async()=>{
+        try { return await db.Database.CreateExecutionStrategy().ExecuteAsync(async()=>{
             db.ChangeTracker.Clear();
             await using var transaction=await db.Database.BeginTransactionAsync(ct);
             var league=await db.Leagues.FromSqlInterpolated($"SELECT * FROM \"Leagues\" WHERE \"Id\" = {id} FOR UPDATE")
@@ -47,7 +61,8 @@ public sealed class LeagueRepository(EuroleagueDbContext db) : ILeagueRepository
             var result=await operation(league);
             if(result==LeagueWriteResult.Applied){await db.SaveChangesAsync(ct);await transaction.CommitAsync(ct);}
             return result;
-        });
+        }); }
+        catch (DbUpdateException exception) when (IsNameConflict(exception)) { throw new LeagueNameConflictException(); }
     }
     public Task<LeagueWriteResult> JoinAsync(Guid id,Guid userId,string expectedCodeHash,DateTime now,CancellationToken ct)=>Locked(id,async league=>{
         if(league.AccessCodeHash!=expectedCodeHash)return LeagueWriteResult.CodeChanged;

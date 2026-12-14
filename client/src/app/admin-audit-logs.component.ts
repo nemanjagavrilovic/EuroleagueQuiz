@@ -28,7 +28,7 @@ export class AdminAuditLogsComponent implements OnDestroy {
   private todayRequest?: Subscription;
   private request?: Subscription;
   readonly actions = [
-    'League.Created', 'League.OwnershipTransferred', 'League.Renamed', 'League.Deleted', 'League.Joined', 'League.Left', 'League.AccessCodeRotated', 'League.GamesUpdated', 'League.MemberRemoved',
+    'League.Created', 'League.AdminDeleted', 'League.OwnershipTransferred', 'League.Renamed', 'League.Deleted', 'League.Joined', 'League.Left', 'League.AccessCodeRotated', 'League.GamesUpdated', 'League.MemberRemoved',
     'User.Registered', 'User.ProfileUpdated',
     'Auth.LoginSucceeded', 'Auth.LoginFailed', 'Auth.Logout', 'Auth.GoogleLoginSucceeded',
     'Auth.GoogleLoginFailed', 'Auth.SessionRefreshFailed',

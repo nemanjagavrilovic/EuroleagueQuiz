@@ -107,13 +107,27 @@ public sealed class DailyTeamHistoryServiceTests
         await Assert.ThrowsAsync<ArgumentException>(() => f.Service.GuessAsync(Guid.NewGuid(), new(next.ChallengeId, Guid.NewGuid(), 42), default));
     }
 
+    [Fact]
+    public async Task Popularity_records_wrong_and_correct_names_but_not_skips_or_completed_rounds()
+    {
+        var f=new Fixture();var guest=Guid.NewGuid();var round=await f.Service.StartAsync(guest,default);
+        await f.Service.GuessAsync(guest,new(round.ChallengeId,Guid.NewGuid(),null,true),default);
+        Assert.Empty(f.Guesses.Events);
+        var command=new DailyTeamHistoryGuessRequest(round.ChallengeId,Guid.NewGuid(),99);
+        await f.Service.GuessAsync(guest,command,default);await f.Service.GuessAsync(guest,command,default);
+        Assert.Equal(99,Assert.Single(f.Guesses.Events).PlayerId);
+        await f.Service.GuessAsync(guest,new(round.ChallengeId,Guid.NewGuid(),42),default);
+        await f.Service.GuessAsync(guest,new(round.ChallengeId,Guid.NewGuid(),100),default);
+        Assert.Equal(2,f.Guesses.Events.Count);
+    }
     private sealed class Fixture
     {
         public MemoryRepository Repository { get; } = new();
         public FakeGames Games { get; } = new();
         public FakePlayers Players { get; } = new();
         public FakeClock Clock { get; } = new();
-        public DailyTeamHistoryService Service => new(Repository, Games, Players, Clock);
+        public PlayerGuessCollector Guesses { get; } = new(TimeProvider.System);
+        public DailyTeamHistoryService Service => new(Repository, Games, Players, Clock, Guesses);
     }
     private sealed class FakeClock : TimeProvider
     {

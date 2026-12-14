@@ -6,7 +6,7 @@ using EuroleagueQuiz.Domain.Repositories;
 
 namespace EuroleagueQuiz.Application.Services;
 
-public sealed class DailyGridService(IDailyGridRepository repository, IGridService grids, IPlayerService players, TimeProvider clock) : IDailyGridService
+public sealed class DailyGridService(IDailyGridRepository repository, IGridService grids, IPlayerService players, TimeProvider clock, IPlayerGuessCollector? guesses = null) : IDailyGridService
 {
     public async Task<GridScoringNoticeDto?> GetScoringNoticeAsync(CancellationToken ct)
     {
@@ -33,6 +33,7 @@ public sealed class DailyGridService(IDailyGridRepository repository, IGridServi
                 ?? throw new ArgumentException("Player not found.");
             state.Commands.Add(request.CommandId);
             state.UsedPlayerIds.Add(player.Id);
+            guesses?.Add("grid", player.Id, request.CommandId);
             state.GuessesUsed++;
             state.PendingCells = Enumerable.Range(0, 9)
                 .Where(i => state.Answers.All(x => x.Row * 3 + x.Column != i) && definition.Candidates[i].Any(x => x.Id == player.Id))

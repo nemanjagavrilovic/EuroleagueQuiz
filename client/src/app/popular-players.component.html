@@ -1,0 +1,17 @@
+<main class="popular-shell">
+ <a class="back" routerLink="/">← All games</a>
+ <header><p class="eyebrow">THE NAMES EVERYONE IS TRYING</p><h1>Most searched players</h1><p class="intro">Who comes to mind when the clock is ticking? See which EuroLeague players our community picks most often.</p></header>
+ <section class="explanation"><strong>Every pick counts. Right or wrong.</strong><p>We count players selected and submitted in Player Grid, Team History, Mystery Player and Starting Five — across guest, Ranked and Practice games. Typing, skips and revealed answers are excluded.</p></section>
+ <nav class="periods" aria-label="Player activity period"><button type="button" *ngFor="let item of periods" [class.active]="period===item.id" [attr.aria-pressed]="period===item.id" (click)="selectPeriod(item.id)">{{item.label}}</button></nav>
+ <p class="loading" *ngIf="loading()" role="status">Loading player activity…</p>
+ <div class="error" *ngIf="error()" role="alert"><p>{{error()}}</p><button type="button" (click)="load(data()?.page || 1)">Try again</button></div>
+ <ng-container *ngIf="data() as result">
+  <div class="summary"><div><strong>{{result.totalSelections | number}}</strong><span>player picks</span></div><div><strong>{{result.totalPlayers | number}}</strong><span>different players</span></div><p>{{result.fromDate ? ((result.fromDate + 'T00:00:00Z') | date:'d MMM':'UTC') + ' – ' : 'All recorded activity through '}}{{(result.toDate + 'T00:00:00Z') | date:'d MMM y':'UTC'}} · UTC</p></div>
+  <section class="standings" *ngIf="result.items.length; else noPicks" [attr.aria-busy]="loading()" aria-label="Most picked basketball players">
+   <table><thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Picks</th></tr></thead><tbody><tr *ngFor="let entry of result.items"><td class="rank">{{entry.rank}}</td><td><strong>{{entry.player.displayName}}</strong><small *ngIf="entry.player.nationality">{{entry.player.nationality}}</small></td><td class="count">{{entry.selections | number}}</td></tr></tbody></table>
+   <nav class="pagination" *ngIf="result.totalPages>1" aria-label="Player activity pages"><button type="button" [disabled]="loading() || result.page<=1" (click)="load(result.page-1)">Previous</button><span>Page {{result.page}} of {{result.totalPages}}</span><button type="button" [disabled]="loading() || result.page>=result.totalPages" (click)="load(result.page+1)">Next</button></nav>
+  </section>
+  <ng-template #noPicks><section class="empty" *ngIf="!loading()"><h2>No player picks yet</h2><p>No submitted player choices were recorded for this period. Choose another period or come back after a few games.</p><a routerLink="/">Choose a game →</a></section></ng-template>
+  <p class="footnote">Updated about once a minute. {{result.trackingStartedAtUtc ? 'Tracking since ' + (result.trackingStartedAtUtc | date:'d MMM y':'UTC') + '.' : 'Tracking begins with the first recorded pick.'}} Earlier activity is not included. Only anonymous totals are shown; this is not a score leaderboard or a list of correct answers.</p>
+ </ng-container>
+</main>

@@ -6,11 +6,13 @@ namespace EuroleagueQuiz.Application.Services;
 
 public sealed class PlayerService : IPlayerService
 {
+    private readonly IPlayerGuessCollector? _guesses;
     private readonly IPlayerRepository _players;
     private readonly IPlayerTeamSeasonRepository _relationships;
 
-    public PlayerService(IPlayerRepository players, IPlayerTeamSeasonRepository relationships)
+    public PlayerService(IPlayerRepository players, IPlayerTeamSeasonRepository relationships, IPlayerGuessCollector? guesses = null)
     {
+        _guesses = guesses;
         _players = players;
         _relationships = relationships;
     }
@@ -68,6 +70,7 @@ public sealed class PlayerService : IPlayerService
             }
         }
 
+        _guesses?.Add("grid", player.Id);
         return new GridPlayerMatchResponse(PlayerDto.FromEntity(player), cells);
     }
 }

@@ -9,6 +9,7 @@
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">Games</a>
       <a routerLink="/leaderboard" routerLinkActive="active">Global leaderboard</a>
       <a routerLink="/leagues" routerLinkActive="active">My leagues</a>
+      <a routerLink="/popular-players" routerLinkActive="active">Popular players</a>
       <a routerLink="/" fragment="how-to-play">How to play</a>
     </nav>
     <div class="account-nav" *ngIf="auth.user() as user; else signedOut" #accountMenu>
@@ -22,6 +23,7 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m7-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm8-2v6m3-3h-6"/></svg>
           Manage users
         </a>
+        <a *ngIf="user.roles.includes('Admin')" routerLink="/admin/leagues" role="menuitem" (click)="closeProfileMenu()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8v5a4 4 0 0 1-8 0V3Zm0 2H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 1v6m-4 3h8m-6-3h4"/></svg>Manage leagues</a>
         <a *ngIf="user.roles.includes('Admin')" routerLink="/admin/audit-logs" role="menuitem" (click)="closeProfileMenu()">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
           Audit logs
@@ -48,6 +50,7 @@
       <a routerLink="/">All games</a>
       <a routerLink="/leaderboard">Global leaderboard</a>
       <a routerLink="/leagues">My leagues</a>
+      <a routerLink="/popular-players">Popular players</a>
       <a routerLink="/scoring">Scoring</a>
       <a routerLink="/" fragment="how-to-play">How to play</a>
       <a routerLink="/contact">Contact us</a>

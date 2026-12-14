@@ -62,7 +62,7 @@ const gamePaths: Record<QuizGame, readonly string[]> = {
 };
 
 const publicPages = new Set([
-  '/', '/contact', '/scoring', '/leaderboard', ...Object.values(gamePaths).flat()
+  '/', '/contact', '/scoring', '/leaderboard', '/popular-players', ...Object.values(gamePaths).flat()
 ]);
 const campaignKeys = new Set(['utm_source', 'utm_medium', 'utm_campaign', 'utm_id', 'utm_term', 'utm_content']);
 const campaignValue = /^[a-z\d_.~-]{1,100}$/i;

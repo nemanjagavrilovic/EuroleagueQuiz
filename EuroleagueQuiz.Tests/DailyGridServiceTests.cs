@@ -333,14 +333,28 @@ public sealed class DailyGridServiceTests
         await Assert.ThrowsAsync<ArgumentException>(() => f.Service.RevealAsync(guest, new(old.ChallengeId), default));
     }
 
+    [Fact]
+    public async Task Popularity_counts_wrong_and_correct_picks_but_not_command_replay_reveal_or_closed_attempts()
+    {
+        var f=new Fixture();var guest=Guid.NewGuid();var round=await f.Service.StartAsync(guest,GridDifficulty.Normal,default);
+        var wrong=new DailyGridGuessRequest(round.ChallengeId,999,Guid.NewGuid());
+        await f.Service.GuessAsync(guest,wrong,default);await f.Service.GuessAsync(guest,wrong,default);
+        Assert.Equal(999,Assert.Single(f.Guesses.Events).PlayerId);
+        await f.Service.GuessAsync(guest,new(round.ChallengeId,1,Guid.NewGuid()),default);
+        Assert.Equal(2,f.Guesses.Events.Count);
+        await f.Service.RevealAsync(guest,new(round.ChallengeId),default);
+        await f.Service.GuessAsync(guest,new(round.ChallengeId,2,Guid.NewGuid()),default);
+        Assert.Equal(2,f.Guesses.Events.Count);
+    }
     private sealed class Fixture
     {
         public MemoryRepository Repository { get; } = new();
         public FakeGrids Grids { get; } = new();
         public FakePlayers Players { get; } = new();
         public FakeClock Clock { get; } = new();
+        public PlayerGuessCollector Guesses { get; } = new(TimeProvider.System);
         public DateOnly Date => DateOnly.FromDateTime(Clock.Now.UtcDateTime);
-        public DailyGridService Service => new(Repository, Grids, Players, Clock);
+        public DailyGridService Service => new(Repository, Grids, Players, Clock, Guesses);
     }
     private sealed class FakeClock : TimeProvider
     {

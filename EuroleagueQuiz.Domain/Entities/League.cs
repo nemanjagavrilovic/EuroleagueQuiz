@@ -4,6 +4,7 @@ public sealed class League
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "";
+    public string NormalizedName { get; private set; } = "";
     public Guid OwnerId { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateOnly StartsOn { get; set; }

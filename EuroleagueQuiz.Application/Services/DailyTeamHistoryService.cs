@@ -6,7 +6,7 @@ using EuroleagueQuiz.Domain.Repositories;
 
 namespace EuroleagueQuiz.Application.Services;
 
-public sealed class DailyTeamHistoryService(IDailyGameRepository repository, ITeamHistoryGameService games, IPlayerService players, TimeProvider clock) : IDailyTeamHistoryService
+public sealed class DailyTeamHistoryService(IDailyGameRepository repository, ITeamHistoryGameService games, IPlayerService players, TimeProvider clock, IPlayerGuessCollector? guesses = null) : IDailyTeamHistoryService
 {
     public const string Game = "team-history";
 
@@ -49,6 +49,7 @@ public sealed class DailyTeamHistoryService(IDailyGameRepository repository, ITe
                         if (request.PlayerId != definition.Player.Id && await players.GetByIdAsync(request.PlayerId.Value, ct) is null)
                             throw new ArgumentException("Player not found.");
                         state.UsedPlayerIds.Add(request.PlayerId.Value);
+                        guesses?.Add(Game, request.PlayerId.Value, request.CommandId);
                     }
                     state.Commands.Add(request.CommandId);
                     state.Attempts++;

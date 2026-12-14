@@ -7,6 +7,7 @@ namespace EuroleagueQuiz.Application.Services;
 
 public sealed class CareerGamesService : ICareerGamesService
 {
+    private readonly IPlayerGuessCollector? _guesses;
     private readonly IPlayerTeamSeasonRepository _relationships;
     private static readonly SemaphoreSlim CatalogLock = new(1, 1);
     private static IReadOnlyList<PlayerCareer>? Catalog;
@@ -14,7 +15,7 @@ public sealed class CareerGamesService : ICareerGamesService
     private static readonly ConcurrentDictionary<Guid, CareerOrderState> OrderRounds = new();
     private static readonly ConcurrentDictionary<Guid, MysteryState> MysteryRounds = new();
 
-    public CareerGamesService(IPlayerTeamSeasonRepository relationships) => _relationships = relationships;
+    public CareerGamesService(IPlayerTeamSeasonRepository relationships, IPlayerGuessCollector? guesses = null) { _relationships = relationships; _guesses = guesses; }
 
     public async Task<MissingClubRoundDto> StartMissingClubAsync(CancellationToken cancellationToken)
     {
@@ -115,6 +116,7 @@ public sealed class CareerGamesService : ICareerGamesService
         if (!MysteryRounds.TryGetValue(request.RoundId, out var state)) throw new KeyNotFoundException("The round was not found.");
         if (!state.Completed)
         {
+            if (!request.Skip && request.PlayerId is long selected) _guesses?.Add("mystery-player", selected);
             if (!request.Skip && request.PlayerId == state.Player.Id)
             {
                 state.Completed = true;
