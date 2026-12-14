@@ -1,3 +1,4 @@
+import { LeagueGameContextComponent } from './leagues/league-game-context.component';
 import { VisualViewportDirective } from './shared/visual-viewport/visual-viewport.directive';
 import { afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, Injector, OnInit, ViewChild, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -13,7 +14,7 @@ import { GuestGameInvitationComponent } from './shared/guest-game-invitation/gue
 type GameType = 'missing-club' | 'career-order' | 'mystery-player';
 
 @Component({
-  selector: 'app-career-games', standalone: true, imports: [NgFor, NgIf, RouterLink, BasketballLoaderComponent, GuestGameInvitationComponent, VisualViewportDirective],
+  selector: 'app-career-games', standalone: true, imports: [LeagueGameContextComponent, NgFor, NgIf, RouterLink, BasketballLoaderComponent, GuestGameInvitationComponent, VisualViewportDirective],
   templateUrl: './career-games.component.html', styleUrls: ['./career-games.component.css', './shared/mobile-player-search/mobile-player-search.css'], changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CareerGamesComponent implements OnInit {

@@ -71,8 +71,8 @@ export class AuthService {
     );
   }
 
-  updateProfile(firstName: string, lastName: string, phoneNumber: string, nickname?: string): Observable<AuthUser> {
-    return this.http.put<AuthUser>(`${this.baseUrl}/auth/profile`, { firstName, lastName, phoneNumber, ...(nickname === undefined ? {} : { nickname }) })
+  updateProfile(firstName: string, lastName: string, phoneNumber: string, nickname?: string, showOnGlobalLeaderboard?: boolean): Observable<AuthUser> {
+    return this.http.put<AuthUser>(`${this.baseUrl}/auth/profile`, { firstName, lastName, phoneNumber, ...(nickname === undefined ? {} : { nickname }), ...(showOnGlobalLeaderboard === undefined ? {} : { showOnGlobalLeaderboard }) })
       .pipe(tap(user => this.store.updateUser(user)));
   }
 

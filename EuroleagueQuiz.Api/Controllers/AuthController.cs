@@ -186,6 +186,9 @@ public sealed class AuthController(
             user.PhoneNumber = phoneNumber;
             user.PhoneNumberConfirmed = false;
         }
+        // Older clients omit the preference and must preserve the saved value.
+        if (request.ShowOnGlobalLeaderboard is bool showOnGlobalLeaderboard)
+            user.HideFromGlobalLeaderboard = !showOnGlobalLeaderboard;
         IdentityResult result;
         try { result = await userManager.UpdateAsync(user); }
         catch (DbUpdateException exception) when (NicknameRules.IsUniqueConflict(exception))
@@ -582,7 +585,7 @@ public sealed class AuthController(
     private async Task<AuthUserResponse> UserResponseAsync(ApplicationUser user) => new(
         user.Id, user.Email, user.DisplayName, user.FirstName, user.LastName, user.PhoneNumber,
         (await userManager.GetRolesAsync(user)).ToArray(), user.SubscriptionPlan,
-        await userManager.HasPasswordAsync(user), user.Nickname);
+        await userManager.HasPasswordAsync(user), user.Nickname, !user.HideFromGlobalLeaderboard);
 
     private async Task SendPasswordResetAsync(ApplicationUser user, CancellationToken cancellationToken)
     {
@@ -646,6 +649,7 @@ public sealed record UpdateProfileRequest(
     [Required, StringLength(50)] string FirstName,
     [Required, StringLength(50)] string LastName,
     [StringLength(30)] string? PhoneNumber,
-    [StringLength(20)] string? Nickname = null);
+    [StringLength(20)] string? Nickname = null,
+    bool? ShowOnGlobalLeaderboard = null);
 public sealed record AuthUserResponse(Guid Id, string? Email, string DisplayName, string? FirstName, string? LastName, string? PhoneNumber,
-    IReadOnlyList<string> Roles, string SubscriptionPlan, bool HasPassword, string? Nickname = null);
+    IReadOnlyList<string> Roles, string SubscriptionPlan, bool HasPassword, string? Nickname = null, bool ShowOnGlobalLeaderboard = true);

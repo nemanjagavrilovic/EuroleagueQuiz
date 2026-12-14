@@ -1,3 +1,4 @@
+import { LeagueGameContextComponent } from './leagues/league-game-context.component';
 import { VisualViewportDirective } from './shared/visual-viewport/visual-viewport.directive';
 import { afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, HostListener, Injector, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { NgFor, NgIf } from '@angular/common';
@@ -15,7 +16,7 @@ type TrackingSource = 'restore' | 'start' | 'guess' | 'reveal' | 'timeout' | 'ne
 @Component({
   selector: 'app-five-player-game',
   standalone: true,
-  imports: [NgFor, NgIf, RouterLink, BasketballLoaderComponent, ShotClockComponent, GuestGameInvitationComponent, VisualViewportDirective],
+  imports: [LeagueGameContextComponent, NgFor, NgIf, RouterLink, BasketballLoaderComponent, ShotClockComponent, GuestGameInvitationComponent, VisualViewportDirective],
   templateUrl: './five-player-game.component.html',
   styleUrls: ['./five-player-game.component.css', './shared/mobile-player-search/mobile-player-search.css'],
   changeDetection: ChangeDetectionStrategy.OnPush

@@ -8,17 +8,18 @@ namespace EuroleagueQuiz.Infrastructure.Repositories;
 
 public sealed class LeaderboardRepository(EuroleagueDbContext db) : ILeaderboardRepository
 {
-    public async Task<IReadOnlyList<LeaderboardAggregate>> GetScoresAsync(
-        DateOnly? fromDate,
-        DateOnly toDateExclusive,
-        string? game,
-        CancellationToken ct)
+    public Task<IReadOnlyList<LeaderboardAggregate>> GetScoresAsync(DateOnly? fromDate, DateOnly toDateExclusive, string? game, CancellationToken ct)
+        => GetCoreAsync(fromDate,toDateExclusive,game,null,ct);
+    public Task<IReadOnlyList<LeaderboardAggregate>> GetLeagueScoresAsync(Guid leagueId,DateOnly fromDate,DateOnly toDateExclusive,string? game,CancellationToken ct)
+        => GetCoreAsync(fromDate,toDateExclusive,game,leagueId,ct);
+    private async Task<IReadOnlyList<LeaderboardAggregate>> GetCoreAsync(DateOnly? fromDate,DateOnly toDateExclusive,string? game,Guid? leagueId,CancellationToken ct)
     {
         var partials = new List<PartialAggregate>();
         if (game is null or "grid")
         {
             var query = db.DailyGridAttempts.AsNoTracking()
                 .Where(x => x.LeaderboardEligible && x.UserId != null && x.Date < toDateExclusive);
+            if(leagueId is Guid id)query=LeagueScoringQueries.Grid(query,db,id);
             if (fromDate is not null) query = query.Where(x => x.Date >= fromDate.Value);
             // Historical Grid days keep the previous best-result rule and 100-point cap.
             var legacy = query.Where(x => x.Challenge.ScoringVersion < GridRankedScoring.WeightedVersion);
@@ -55,6 +56,7 @@ public sealed class LeaderboardRepository(EuroleagueDbContext db) : ILeaderboard
         {
             var query = db.DailyGameAttempts.AsNoTracking()
                 .Where(x => x.LeaderboardEligible && x.UserId != null && x.Date < toDateExclusive);
+            if(leagueId is Guid id)query=LeagueScoringQueries.Games(query,db,id);
             if (fromDate is not null) query = query.Where(x => x.Date >= fromDate.Value);
             if (game is not null) query = query.Where(x => x.Game == game);
             partials.AddRange(await query.GroupBy(x => x.UserId!.Value).Select(group => new PartialAggregate(
@@ -74,7 +76,8 @@ public sealed class LeaderboardRepository(EuroleagueDbContext db) : ILeaderboard
             group.Sum(x => x.PerfectGames),
             group.Max(x => x.LastCompletedAtUtc))).ToList();
         var userIds = combined.Select(x => x.UserId).ToList();
-        var names = await db.Users.AsNoTracking().Where(x => userIds.Contains(x.Id) && !x.IsDeleted)
+        var names = await LeaderboardVisibilityQueries.VisibleUsers(db.Users.AsNoTracking(), leagueId)
+            .Where(x => userIds.Contains(x.Id))
             .ToDictionaryAsync(x => x.Id, x => x.DisplayName, ct);
 
         return combined.Where(x => names.ContainsKey(x.UserId)).Select(x => new LeaderboardAggregate(

@@ -13,6 +13,7 @@ public sealed class ApplicationUser : IdentityUser<Guid>
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? LastLoginAtUtc { get; set; }
     public bool MustChangePassword { get; set; }
+    public bool HideFromGlobalLeaderboard { get; set; }
     public bool IsDeleted { get; set; }
     public DateTime? DeletedAtUtc { get; set; }
     public Guid? DeletedByUserId { get; set; }

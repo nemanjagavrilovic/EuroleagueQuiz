@@ -275,6 +275,34 @@ public sealed class ProfileAccountTests
         Assert.Equal(StatusCodes.Status503ServiceUnavailable, result.StatusCode);
     }
 
+    [Fact]
+    public async Task Profile_can_hide_and_restore_global_visibility_and_older_clients_preserve_it()
+    {
+        var user = Account();
+        using var manager = new StubUserManager(user);
+        var controller = Controller(manager, new RecordingEmailSender());
+        Assert.False(user.HideFromGlobalLeaderboard);
+        var hidden = Assert.IsType<OkObjectResult>(await controller.UpdateProfile(new("Jane", "Doe", null, ShowOnGlobalLeaderboard: false)));
+        Assert.False(Assert.IsType<AuthUserResponse>(hidden.Value).ShowOnGlobalLeaderboard);
+        Assert.True(user.HideFromGlobalLeaderboard);
+        var legacy = Assert.IsType<OkObjectResult>(await controller.UpdateProfile(new("Jane", "Doe", null)));
+        Assert.False(Assert.IsType<AuthUserResponse>(legacy.Value).ShowOnGlobalLeaderboard);
+        var visible = Assert.IsType<OkObjectResult>(await controller.UpdateProfile(new("Jane", "Doe", null, ShowOnGlobalLeaderboard: true)));
+        Assert.True(Assert.IsType<AuthUserResponse>(visible.Value).ShowOnGlobalLeaderboard);
+        Assert.False(user.HideFromGlobalLeaderboard);
+    }
+
+    [Fact]
+    public async Task Invalid_profile_does_not_change_visibility()
+    {
+        var user = Account();
+        using var manager = new StubUserManager(user);
+        Assert.IsType<BadRequestObjectResult>(await Controller(manager, new RecordingEmailSender())
+            .UpdateProfile(new(" ", "Doe", null, ShowOnGlobalLeaderboard: false)));
+        Assert.False(user.HideFromGlobalLeaderboard);
+        Assert.Equal(0, manager.Updates);
+    }
+
     private static ApplicationUser Account() => new()
     {
         Id = Guid.NewGuid(), Email = "player+test@example.test", UserName = "player+test@example.test",

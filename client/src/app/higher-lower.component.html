@@ -1,4 +1,5 @@
 <main class="hl-shell">
+  <app-league-game-context game="higher-lower"></app-league-game-context>
   <div class="game-topline"><a class="back" routerLink="/">← All games</a><span class="mode-label">{{ mode === 'daily' ? 'Daily challenge' : mode === 'ranked' ? 'Daily ranked' : 'Practice' }}</span></div>
   <header class="game-heading"><h1>Higher or Lower</h1><span>KNOW THE NUMBERS</span></header>
   <p *ngIf="busy && !round" class="loading" role="status">Loading your challenge…</p>

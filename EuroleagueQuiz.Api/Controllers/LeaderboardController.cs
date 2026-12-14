@@ -6,6 +6,7 @@ namespace EuroleagueQuiz.Api.Controllers;
 
 [ApiController]
 [Route("api/leaderboard")]
+[ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class LeaderboardController(ILeaderboardService service) : ControllerBase
 {
     [HttpGet]

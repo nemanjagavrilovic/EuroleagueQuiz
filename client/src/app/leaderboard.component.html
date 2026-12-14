@@ -3,11 +3,13 @@
     <a class="back-link" routerLink="/">← All games</a>
     <p class="eyebrow">RANKED COMPETITION</p>
     <div class="header-row">
-      <div><h1>Leaderboard</h1><p>{{ game === 'grid' ? 'Your ranked Grid results contribute up to 100 points each day.' : 'Seven games. One daily score. See who knows EuroLeague best.' }}</p></div>
+      <div><h1>Global leaderboard</h1><p>{{ game === 'grid' ? 'Your ranked Grid results contribute up to 100 points each day.' : 'Seven games. One daily score. See who knows EuroLeague best.' }}</p></div>
       <div class="maximum" *ngIf="board?.maximumScore as maximum"><span>MAXIMUM</span><strong>{{ maximum }}</strong><small>points</small></div>
     </div>
-    <a class="scoring-guide-link" routerLink="/scoring">How points work →</a>
+    <a class="scoring-guide-link" routerLink="/scoring">How points work →</a> · <a class="scoring-guide-link" routerLink="/leagues">My private leagues →</a>
   </header>
+
+  <p class="visibility-note" *ngIf="auth.user()?.showOnGlobalLeaderboard === false" role="status">You are hidden from the global leaderboard. Your points are still saved. <a routerLink="/profile">Manage visibility in your profile →</a></p>
 
   <section class="filters" aria-label="Leaderboard filters">
     <div class="period-tabs" role="tablist" aria-label="Time period"><button *ngFor="let item of periods" type="button" role="tab" [class.active]="period === item.id" [attr.aria-selected]="period === item.id" (click)="selectPeriod(item.id)">{{ item.label }}</button></div>

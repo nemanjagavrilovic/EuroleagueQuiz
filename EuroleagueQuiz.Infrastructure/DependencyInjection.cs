@@ -58,6 +58,8 @@ public static class DependencyInjection
         services.AddScoped<IDailyGameRepository, DailyGameRepository>();
         services.AddScoped<IPlayerStatisticsRepository, PlayerStatisticsRepository>();
         services.AddScoped<ILeaderboardRepository, LeaderboardRepository>();
+        services.AddScoped<ILeagueRepository, LeagueRepository>();
+        services.AddSingleton<ILeagueAccessCodes, LeagueAccessCodes>();
         services.AddScoped<IAdminUserRepository, AdminUserRepository>();
         services.AddScoped<IUserNicknameRepository, UserNicknameRepository>();
         services.AddHttpClient<IBasketballDataProvider, InCrowdEuroleagueDataProvider>(client =>
@@ -75,6 +77,7 @@ public static class DependencyInjection
         });
         services.AddScoped<IContactEmailSender, ResendContactEmailSender>();
         services.AddScoped<IAccountEmailSender, ResendAccountEmailSender>();
+        services.AddScoped<ILeagueOwnershipEmailSender, ResendLeagueOwnershipEmailSender>();
 
         return services;
     }

@@ -192,6 +192,8 @@ builder.Services.AddRateLimiter(options =>
     AddUserOrIpPolicy(options, RateLimitPolicies.AccountEmail, "AccountEmail", 3, TimeSpan.FromHours(1));
     AddIpPolicy(options, RateLimitPolicies.Contact, "Contact", 5, TimeSpan.FromMinutes(10));
     AddUserOrIpPolicy(options, RateLimitPolicies.AdminAction, "AdminAction", 20, TimeSpan.FromMinutes(1));
+    AddUserOrIpPolicy(options, RateLimitPolicies.LeagueJoin, "LeagueJoin", 8, TimeSpan.FromMinutes(1));
+    AddUserOrIpPolicy(options, RateLimitPolicies.LeagueWrite, "LeagueWrite", 10, TimeSpan.FromMinutes(1));
     AddUserOrIpPolicy(options, RateLimitPolicies.Import, "Import", 2, TimeSpan.FromHours(1));
 });
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();

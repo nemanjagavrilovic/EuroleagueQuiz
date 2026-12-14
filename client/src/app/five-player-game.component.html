@@ -1,4 +1,5 @@
 <main appVisualViewport class="game-shell five-page">
+  <app-league-game-context game="five-player"></app-league-game-context>
   <div class="start-overlay" *ngIf="showStartModal || countdown !== null">
     <section class="start-dialog" role="dialog" aria-modal="true" [attr.aria-label]="countdown !== null ? 'Starting Five countdown' : null" [attr.aria-labelledby]="countdown === null ? 'starting-five-dialog-title' : null" [attr.aria-describedby]="countdown === null ? 'starting-five-dialog-description' : null">
       <ng-container *ngIf="countdown === null; else countdownView">
