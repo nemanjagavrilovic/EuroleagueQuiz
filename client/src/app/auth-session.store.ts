@@ -9,6 +9,7 @@ export interface AuthUser {
   lastName: string | null;
   phoneNumber: string | null;
   hasPassword: boolean;
+  showOnGlobalLeaderboard?: boolean;
   roles: string[];
   subscriptionPlan: string;
 }

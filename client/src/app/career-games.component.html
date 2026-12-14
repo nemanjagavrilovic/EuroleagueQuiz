@@ -1,4 +1,5 @@
 <main appVisualViewport class="game-shell" [class.missing-page]="game === 'missing-club'" [class.order-page]="game === 'career-order'" [class.mystery-page]="game === 'mystery-player'">
+  <app-league-game-context [game]="game"></app-league-game-context>
   <a class="back-link" routerLink="/">← All games</a>
   <ng-container *ngIf="game === 'missing-club'">
     <header class="missing-header"><p class="eyebrow">THE MISSING PIECE</p><h1>Missing Club</h1><p>One player. Three clues. Find the club that completes the story.</p><div class="missing-daily-status" *ngIf="practice; else missingDaily"><span>PRACTICE MODE</span><span>Unlimited random challenges</span></div><ng-template #missingDaily><div class="missing-daily-status" *ngIf="dailyMissing as attempt"><span>{{ ranked ? 'RANKED' : 'GUEST' }} DAILY MISSING CLUB · {{ attempt.date }}</span><span>Resets at 00:00 UTC</span></div></ng-template></header>

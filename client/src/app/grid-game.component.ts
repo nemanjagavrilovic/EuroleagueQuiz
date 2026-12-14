@@ -1,3 +1,4 @@
+import { LeagueGameContextComponent } from './leagues/league-game-context.component';
 import { afterNextRender, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Injector, ViewChild, inject } from '@angular/core';
 import { NgFor, NgIf } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -13,7 +14,7 @@ import { GuestGameInvitationComponent } from './shared/guest-game-invitation/gue
 @Component({
   selector: 'app-grid-game',
   standalone: true,
-  imports: [NgFor, NgIf, RouterLink, BasketballLoaderComponent, GuestGameInvitationComponent, VisualViewportDirective],
+  imports: [LeagueGameContextComponent, NgFor, NgIf, RouterLink, BasketballLoaderComponent, GuestGameInvitationComponent, VisualViewportDirective],
   templateUrl: './grid-game.component.html',
   styleUrls: ['./grid-game.component.css', './shared/mobile-player-search/mobile-player-search.css'],
   changeDetection: ChangeDetectionStrategy.OnPush

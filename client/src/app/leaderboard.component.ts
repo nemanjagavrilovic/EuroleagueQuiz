@@ -3,6 +3,7 @@ import { NgFor, NgIf } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 import { DataApiService, LeaderboardEntry, LeaderboardResponse } from './data-api.service';
+import { AuthService } from './auth.service';
 import { BasketballLoaderComponent } from './basketball-loader.component';
 
 @Component({
@@ -14,6 +15,7 @@ import { BasketballLoaderComponent } from './basketball-loader.component';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class LeaderboardComponent implements OnInit {
+  readonly auth = inject(AuthService);
   private readonly api = inject(DataApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

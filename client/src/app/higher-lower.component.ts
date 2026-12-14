@@ -1,3 +1,4 @@
+import { LeagueGameContextComponent } from './leagues/league-game-context.component';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, inject } from '@angular/core';
 import { NgIf, NgFor, DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -15,7 +16,7 @@ import { HigherLowerAction, higherLowerShortcut, QuestionOutcome, restoreOutcome
 type GameplayState = 'loading' | 'awaitingAnswer' | 'submittingAnswer' | 'revealingAnswer' | 'awaitingDecision' | 'completed' | 'error';
 type Question = NonNullable<HigherLowerAttempt['question']>;
 
-@Component({ selector: 'app-higher-lower', standalone: true, imports: [NgIf, NgFor, DecimalPipe, RouterLink, GuestGameInvitationComponent, InfoDialogComponent],
+@Component({ selector: 'app-higher-lower', standalone: true, imports: [LeagueGameContextComponent, NgIf, NgFor, DecimalPipe, RouterLink, GuestGameInvitationComponent, InfoDialogComponent],
   templateUrl: './higher-lower.component.html', styleUrl: './higher-lower.component.css', changeDetection: ChangeDetectionStrategy.OnPush })
 export class HigherLowerComponent implements OnInit {
   @ViewChild('gamePanel') private gamePanel?: ElementRef<HTMLElement>;

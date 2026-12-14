@@ -78,6 +78,7 @@ public sealed class LeaderboardServiceTests
 
     private sealed class FakeRepository(IReadOnlyList<LeaderboardAggregate> rows) : ILeaderboardRepository
     {
+        public Task<IReadOnlyList<LeaderboardAggregate>> GetLeagueScoresAsync(Guid leagueId,DateOnly fromDate,DateOnly toDateExclusive,string? game,CancellationToken ct)=>throw new NotSupportedException();
         public DateOnly? FromDate { get; private set; }
         public DateOnly ToDateExclusive { get; private set; }
         public string? Game { get; private set; }

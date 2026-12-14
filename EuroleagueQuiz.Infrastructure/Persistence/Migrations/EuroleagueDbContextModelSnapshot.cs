@@ -326,6 +326,72 @@ namespace EuroleagueQuiz.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.League", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AccessCodeHash")
+                        .IsRequired()
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<Guid>("OwnerId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OwnerId", "CreatedAtUtc");
+
+                    b.ToTable("Leagues");
+                });
+
+            modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.LeagueGame", b =>
+                {
+                    b.Property<Guid>("LeagueId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Game")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.HasKey("LeagueId", "Game");
+
+                    b.ToTable("LeagueGames");
+                });
+
+            modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.LeagueMember", b =>
+                {
+                    b.Property<Guid>("LeagueId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("EligibleFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("JoinedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("LeagueId", "UserId");
+
+                    b.HasIndex("UserId", "LeagueId");
+
+                    b.ToTable("LeagueMembers");
+                });
+
             modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.Player", b =>
                 {
                     b.Property<long>("Id")
@@ -670,6 +736,9 @@ namespace EuroleagueQuiz.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
 
+                    b.Property<bool>("HideFromGlobalLeaderboard")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("boolean");
 
@@ -947,6 +1016,39 @@ namespace EuroleagueQuiz.Infrastructure.Persistence.Migrations
                     b.Navigation("Challenge");
                 });
 
+            modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.League", b =>
+                {
+                    b.HasOne("EuroleagueQuiz.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.LeagueGame", b =>
+                {
+                    b.HasOne("EuroleagueQuiz.Domain.Entities.League", null)
+                        .WithMany("Games")
+                        .HasForeignKey("LeagueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.LeagueMember", b =>
+                {
+                    b.HasOne("EuroleagueQuiz.Domain.Entities.League", null)
+                        .WithMany()
+                        .HasForeignKey("LeagueId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EuroleagueQuiz.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.PlayerTeamSeason", b =>
                 {
                     b.HasOne("EuroleagueQuiz.Domain.Entities.Player", "Player")
@@ -1034,6 +1136,11 @@ namespace EuroleagueQuiz.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.League", b =>
+                {
+                    b.Navigation("Games");
                 });
 
             modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.Player", b =>

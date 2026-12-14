@@ -29,6 +29,7 @@ export class ProfileComponent {
     firstName: ['', [Validators.required, Validators.maxLength(50), Validators.pattern(/\S/)]],
     lastName: ['', [Validators.required, Validators.maxLength(50), Validators.pattern(/\S/)]],
     nickname: ['', nicknameValidator],
+    showOnGlobalLeaderboard: [true],
     phoneNumber: ['', [Validators.minLength(7), Validators.maxLength(30), Validators.pattern(/^\+?[0-9 ()-]+$/)]]
   });
 
@@ -36,7 +37,7 @@ export class ProfileComponent {
     effect(() => {
       const user = this.auth.user();
       if (user && !this.form.dirty) {
-        this.form.patchValue({ firstName: user.firstName ?? '', lastName: user.lastName ?? '', phoneNumber: user.phoneNumber ?? '', nickname: user.nickname ?? '' });
+        this.form.patchValue({ firstName: user.firstName ?? '', lastName: user.lastName ?? '', phoneNumber: user.phoneNumber ?? '', nickname: user.nickname ?? '', showOnGlobalLeaderboard: user.showOnGlobalLeaderboard ?? true });
       }
     });
   }
@@ -47,13 +48,13 @@ export class ProfileComponent {
     this.profileError.set('');
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
-    const { firstName, lastName, phoneNumber, nickname } = this.form.getRawValue();
+    const { firstName, lastName, phoneNumber, nickname, showOnGlobalLeaderboard } = this.form.getRawValue();
     this.saving.set(true);
-    this.auth.updateProfile(firstName.trim(), lastName.trim(), phoneNumber.trim(), nickname.trim()).pipe(
+    this.auth.updateProfile(firstName.trim(), lastName.trim(), phoneNumber.trim(), nickname.trim(), showOnGlobalLeaderboard).pipe(
       finalize(() => this.saving.set(false))
     ).subscribe({
       next: user => {
-        this.form.reset({ firstName: user.firstName ?? '', lastName: user.lastName ?? '', phoneNumber: user.phoneNumber ?? '', nickname: user.nickname ?? '' });
+        this.form.reset({ firstName: user.firstName ?? '', lastName: user.lastName ?? '', phoneNumber: user.phoneNumber ?? '', nickname: user.nickname ?? '', showOnGlobalLeaderboard: user.showOnGlobalLeaderboard ?? true });
         this.profileMessage.set('Your profile has been updated.');
       },
       error: (error: HttpErrorResponse) => this.profileError.set(this.errorMessage(error, 'Your profile could not be saved. Please try again.'))

@@ -59,6 +59,30 @@ internal static class AccountEmailTemplates
             body));
     }
 
+    public static AccountEmailContent LeagueOwnership(string displayName, string leagueName, string leagueUrl)
+    {
+        var name = WebUtility.HtmlEncode(displayName);
+        var league = WebUtility.HtmlEncode(leagueName);
+        var url = WebUtility.HtmlEncode(leagueUrl);
+        var text = $"Hi {displayName},\n\nOwnership of the Pick & Roll league \"{leagueName}\" has been transferred to you.\n\nYou can now manage its name, games, invitations and members, transfer ownership, or delete the league. The previous owner remains a regular member. Existing scores and memberships are unchanged.\n\nOpen your league:\n{leagueUrl}\n\nSign in with your existing Pick & Roll account to manage the league.";
+        var body = $"""
+            <p style="margin:0 0 16px;line-height:1.6;color:#172231;">Hi {name},</p>
+            <p style="margin:0 0 22px;line-height:1.6;color:#172231;">Ownership of <strong>{league}</strong> has been transferred to you. You are now the league owner.</p>
+            {ActionButton(url, "Open your league")}
+            <div style="margin:26px 0 0;padding:18px 20px;border-radius:10px;background:#fff7ed;color:#613416;line-height:1.6;">
+              <strong style="display:block;margin-bottom:5px;">Your league, your game plan</strong>
+              Manage the league name, games, invitations and members. You can also transfer ownership or delete the league.
+            </div>
+            <p style="margin:24px 0 0;color:#64748b;font-size:13px;line-height:1.6;">The previous owner remains a regular member. Existing scores and memberships are unchanged.</p>
+            <p style="margin:20px 0 0;color:#64748b;font-size:13px;line-height:1.6;">Sign in with your existing Pick &amp; Roll account. If the button does not work, copy this address into your browser:<br><a href="{url}" style="color:#c9570a;word-break:break-all;">{url}</a></p>
+            """;
+        return new AccountEmailContent(text, Layout(
+            "League ownership has been transferred to you",
+            "PRIVATE LEAGUES",
+            "You’re now the league owner",
+            "Your friends. Your games. Your next chapter.", body));
+    }
+
     private static string ActionButton(string url, string label) => $"""
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 4px;">
           <tr><td align="center" style="border-radius:9px;background:#ff7a1a;">

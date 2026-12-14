@@ -33,6 +33,14 @@
         <input id="profile-email" type="email" [value]="user.email" readonly autocomplete="email" aria-describedby="email-note">
       </label>
       <p id="email-note" class="section-note">Your email address cannot be changed.</p>
+      <fieldset class="leaderboard-privacy">
+        <legend>Leaderboard visibility</legend>
+        <label class="privacy-choice" for="profile-global-leaderboard">
+          <input id="profile-global-leaderboard" type="checkbox" formControlName="showOnGlobalLeaderboard" aria-describedby="leaderboard-privacy-note">
+          <span>Show me on the global leaderboard</span>
+        </label>
+        <p id="leaderboard-privacy-note" class="section-note">Turn this off to hide your name and results from every global leaderboard. Your points stay saved and you can turn it back on anytime. You still appear in your private leagues.</p>
+      </fieldset>
       <p class="status success" *ngIf="profileMessage()" role="status">{{ profileMessage() }}</p>
       <p class="status error" *ngIf="profileError()" role="alert">{{ profileError() }}</p>
       <button class="primary" type="submit" [disabled]="saving() || sendingReset()">{{ saving() ? 'Saving…' : 'Save changes' }}</button>

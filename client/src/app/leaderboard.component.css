@@ -38,3 +38,6 @@
   transform: rotate(-12deg);
   filter: drop-shadow(0 4px 4px #0005);
 }
+
+.visibility-note { padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--muted); font-size: 13px; line-height: 1.6; }
+.visibility-note a { color: var(--accent); }

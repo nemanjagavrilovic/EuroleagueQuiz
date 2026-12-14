@@ -22,11 +22,37 @@ public sealed class EuroleagueDbContext : IdentityDbContext<ApplicationUser, Ide
     public DbSet<DailyGameChallenge> DailyGameChallenges => Set<DailyGameChallenge>();
     public DbSet<DailyGameAttempt> DailyGameAttempts => Set<DailyGameAttempt>();
     public DbSet<UserRefreshToken> UserRefreshTokens => Set<UserRefreshToken>();
+    public DbSet<League> Leagues => Set<League>();
+    public DbSet<LeagueGame> LeagueGames => Set<LeagueGame>();
+    public DbSet<LeagueMember> LeagueMembers => Set<LeagueMember>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        modelBuilder.Entity<League>(entity =>
+        {
+            entity.HasKey(x=>x.Id);
+            entity.Property(x=>x.Id).ValueGeneratedNever();
+            entity.Property(x=>x.Name).HasMaxLength(60).IsRequired();
+            entity.Property(x=>x.AccessCodeHash).HasMaxLength(512).IsRequired();
+            entity.HasIndex(x=>new {x.OwnerId,x.CreatedAtUtc});
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x=>x.OwnerId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasMany(x=>x.Games).WithOne().HasForeignKey(x=>x.LeagueId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<LeagueGame>(entity =>
+        {
+            entity.HasKey(x=>new{x.LeagueId,x.Game});
+            entity.Property(x=>x.Game).HasMaxLength(40).IsRequired();
+        });
+        modelBuilder.Entity<LeagueMember>(entity =>
+        {
+            entity.HasKey(x=>new{x.LeagueId,x.UserId});
+            entity.HasIndex(x=>new{x.UserId,x.LeagueId});
+            entity.HasOne<League>().WithMany().HasForeignKey(x=>x.LeagueId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<ApplicationUser>().WithMany().HasForeignKey(x=>x.UserId).OnDelete(DeleteBehavior.Restrict);
+        });
 
         modelBuilder.Entity<ApplicationUser>(entity =>
         {

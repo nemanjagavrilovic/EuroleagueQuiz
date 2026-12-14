@@ -27,6 +27,7 @@ public static class DependencyInjection
         services.AddScoped<PlayerStatisticsImportService>();
         services.AddScoped<IContactService, ContactService>();
         services.AddScoped<ILeaderboardService, LeaderboardService>();
+        services.AddScoped<ILeagueService, LeagueService>();
         return services;
     }
 }

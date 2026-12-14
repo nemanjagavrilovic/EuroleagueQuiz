@@ -7,7 +7,8 @@
     </a>
     <nav aria-label="Main navigation">
       <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">Games</a>
-      <a routerLink="/leaderboard" routerLinkActive="active">Leaderboard</a>
+      <a routerLink="/leaderboard" routerLinkActive="active">Global leaderboard</a>
+      <a routerLink="/leagues" routerLinkActive="active">My leagues</a>
       <a routerLink="/" fragment="how-to-play">How to play</a>
     </nav>
     <div class="account-nav" *ngIf="auth.user() as user; else signedOut" #accountMenu>
@@ -45,7 +46,8 @@
     <div><a class="footer-brand" routerLink="/" aria-label="Pick and Roll home"><img class="brand-logo" src="assets/branding/pick-and-roll-hoop-badge.svg" width="48" height="48" alt="" loading="lazy">PICK & ROLL</a><p>Big basketball knowledge. One more game.</p></div>
     <nav aria-label="Footer navigation">
       <a routerLink="/">All games</a>
-      <a routerLink="/leaderboard">Leaderboard</a>
+      <a routerLink="/leaderboard">Global leaderboard</a>
+      <a routerLink="/leagues">My leagues</a>
       <a routerLink="/scoring">Scoring</a>
       <a routerLink="/" fragment="how-to-play">How to play</a>
       <a routerLink="/contact">Contact us</a>
