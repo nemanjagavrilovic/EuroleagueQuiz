@@ -17,6 +17,15 @@ export class AuthService {
   private refreshTimer?: ReturnType<typeof setTimeout>;
   readonly user = this.store.user;
 
+  async ensureLiveSession(): Promise<void> {
+    try { const encoded=this.store.accessToken.split('.')[1];
+      const payload=JSON.parse(atob(encoded.replace(/-/g,'+').replace(/_/g,'/')));
+      if(payload.exp*1000>Date.now()+30000)return;
+    } catch { /* Refresh expired or missing credentials through the existing session flow. */ }
+    await this.restoreSession();
+    if(!this.store.accessToken)throw new Error('Sign in again to reconnect.');
+  }
+
   async restoreSession(): Promise<void> {
     await firstValueFrom(this.refresh().pipe(catchError(() => { this.clearSession(); return of(null); })));
   }

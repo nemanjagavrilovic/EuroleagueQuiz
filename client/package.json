@@ -8,7 +8,9 @@
     "postbuild": "node scripts/generate-seo.mjs",
     "test": "ng test",
     "test:higher-lower": "node --test scripts/test-higher-lower.cjs",
-    "test:community-report": "node --test scripts/test-community-report.cjs"
+    "test:community-report": "node --test scripts/test-community-report.cjs",
+    "test:duels": "node --test scripts/test-duels.cjs",
+    "test:duel-ui": "node scripts/test-duel-ui.cjs"
   },
   "dependencies": {
     "@angular/animations": "17.3.12",
@@ -19,6 +21,7 @@
     "@angular/platform-browser": "17.3.12",
     "@angular/platform-browser-dynamic": "17.3.12",
     "@angular/router": "17.3.12",
+    "qrcode": "^1.5.4",
     "rxjs": "7.8.1",
     "tslib": "2.6.2",
     "zone.js": "0.14.10"
@@ -27,6 +30,7 @@
     "@angular-devkit/build-angular": "17.3.12",
     "@angular/cli": "17.3.12",
     "@angular/compiler-cli": "17.3.12",
+    "@types/qrcode": "^1.5.5",
     "typescript": "5.4.5"
   }
 }

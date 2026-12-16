@@ -1,0 +1,137 @@
+﻿:host { display: block; }
+.duel-page { max-width: 980px; margin: auto; padding: 20px 20px 48px; color: #eaf1f8; }
+.page-top { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+a { color: #a6bfd2; }
+header { margin: 18px 0; }
+header > p { margin: 8px 0 0; color: #a4bdce; }
+h1 { font-size: clamp(26px, 4vw, 34px); margin: 3px 0; }
+h2 { font-size: 19px; margin: 0 0 10px; }
+p { line-height: 1.55; }
+.eyebrow { color: #ff8a3d; font-size: 10px; font-weight: 800; letter-spacing: 1.8px; margin: 0; }
+.in-match header { margin: 12px 0; }
+.in-match header > div { display: flex; align-items: baseline; gap: 14px; }
+.in-match h1 { font-size: 24px; }
+.duel-card { background: #0d1e2b; border: 1px solid #2a4252; border-radius: 14px; padding: 18px; margin: 14px 0; }
+.setup { max-width: 650px; }
+button { cursor: pointer; border: 1px solid #526d80; border-radius: 9px; background: #112837; color: #edf3fa; padding: 10px 15px; font: inherit; font-weight: 700; font-size: 14px; }
+button:disabled { cursor: default; opacity: .55; }
+button:focus-visible, input:focus-visible { outline: 2px solid #ff9a55; outline-offset: 2px; }
+button.primary, button.selected { background: #ff8735; color: #101b25; border-color: #ff8735; }
+.levels { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0; }
+input { box-sizing: border-box; width: 100%; padding: 12px; background: #081723; border: 1px solid #607a8b; border-radius: 9px; color: #fff; font: inherit; min-width: 0; }
+label { display: block; margin: 16px 0 7px; font-size: 13px; }
+.join-form { display: flex; gap: 8px; }
+.join-form button { flex-shrink: 0; }
+.muted { color: #a4bdce; font-size: 13px; margin: 10px 0 0; }
+.error-box { background: #391e28; border: 1px solid #864052; border-radius: 10px; padding: 12px; color: #ffb2a9; margin: 12px 0; }
+.error-box p { margin: 0 0 6px; }
+.feedback { color: #ffbd8c; margin: 8px 0; font-size: 13px; }
+.match-bar { display: flex; gap: 12px; align-items: center; min-height: 45px; }
+.difficulty { font-size: 12px; background: #172d3d; padding: 5px 10px; border-radius: 20px; }
+.connection { font-size: 12px; color: #9bc8bb; }
+.offline { color: #ffb39b; }
+.turn-clock { margin-left: auto; display: flex; align-items: center; gap: 10px; border: 1px solid #3b5262; border-radius: 10px; padding: 4px 12px; min-width: 110px; justify-content: space-between; }
+.turn-clock > span { font-size: 9px; letter-spacing: 1px; color: #a4bdce; }
+.turn-clock strong { font-size: 26px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.turn-clock small { font-size: 13px; margin-left: 2px; }
+.turn-clock.urgent { color: #ffb5a8; border-color: #a85340; }
+.players { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 10px 0 0; }
+.players > div { flex: 1; padding: 10px 13px; background: #102636; border-radius: 10px; border: 1px solid #314c60; min-width: 0; }
+.players .active { border-color: #ff8735; background: #35291f; }
+.players b { display: flex; gap: 8px; align-items: center; overflow-wrap: anywhere; font-size: 14px; }
+.sign { color: #ffad72; font-size: 20px; min-width: 18px; }
+.player-status { display: block; color: #a4bdce; font-size: 11px; margin-top: 2px; }
+.game-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.board-panel { padding: 14px; }
+.game-layout > .duel-card { min-width: 0; box-sizing: border-box; }
+.search-status { color: #a4bdce; font-size: 12px; margin: 7px 0 0; }
+.turn { margin: 0 0 10px; font-size: 13px; font-weight: 700; min-height: 21px; }
+.board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; width: 100%; max-width: 390px; margin: auto; }
+.club, .cell, .corner { aspect-ratio: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 5px; box-sizing: border-box; }
+.club { background: #10212e; border: 1px solid #314958; border-radius: 9px; font-size: 10px; text-align: center; overflow: hidden; }
+.club img { width: 78%; height: 78%; object-fit: contain; border-radius: 7px; background: #e9eef2; padding: 8px; box-sizing: border-box; }
+.corner { color: #ff8735; font-size: 24px; }
+.cell { flex-direction: column; background: #152c3b; border-color: #2b4557; gap: 3px; border-radius: 9px; overflow: hidden; }
+.cell:disabled { opacity: 1; }
+.cell strong { font-size: 27px; line-height: 1; }
+.cell span { font-size: 10px; line-height: 1.15; max-width: 100%; overflow-wrap: anywhere; }
+.cell.x { color: #ffac71; background: #382a22; }
+.cell.o { color: #9ed7ef; background: #173749; }
+.cell.chosen { background: #634326; }
+.suggestions { max-height: 230px; overflow-y: auto; overscroll-behavior: contain; }
+.suggestions button { display: block; width: 100%; text-align: left; border-radius: 0; border: 0; border-bottom: 1px solid #314c60; background: #152d40; }
+.suggestions .highlight { background: #56402d; }
+.search-panel { align-self: start; padding: 18px; }
+.search-panel label { margin-top: 0; }
+.selected-context { display: block; color: #ffbd8c; font-size: 11px; margin-top: 3px; }
+.danger { margin-top: 14px; color: #ffb0a2; }
+.submitting { color: #ffbd8c; font-size: 12px; }
+.lobby { max-width: 700px; }
+.invite-layout { display: grid; grid-template-columns: 170px minmax(0, 1fr); align-items: center; gap: 20px; }
+.qr { display: block; width: 170px; height: 170px; border-radius: 8px; background: white; }
+.invite-layout label { margin-top: 0; }
+.copy-button { margin-top: 10px; min-width: 148px; }
+.copy-button.copied { background: #184636; border-color: #63b990; color: #c7f5dc; }
+.copy-feedback { min-height: 20px; font-size: 12px; color: #b1d9c7; margin: 7px 0 0; }
+.candidate, .history-row, .pagination { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 0; }
+.result-panel { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; border-color: #775133; margin-bottom: 0; }
+.result-panel h2 { margin-bottom: 3px; }
+.result-panel .muted { margin: 0; }
+.result-actions { display: flex; align-items: center; gap: 14px; font-size: 12px; }
+.rematch-note { flex-basis: 100%; margin: 0; font-size: 13px; color: #ffbd8c; }
+.history-row { border-bottom: 1px solid #314c60; }
+.pagination { justify-content: center; }
+.history { max-width: 700px; }
+@media (max-width: 700px) {
+ .duel-page { padding: 12px 12px 30px; }
+ .duel-page.in-match:has(.search-panel) { padding-bottom: 135px; }
+ header { margin: 14px 0; }
+ header > p, .in-match .eyebrow { display: none; }
+ .in-match header { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+ .in-match h1 { font-size: 21px; }
+ .duel-card { padding: 12px; }
+ .game-layout { display: block; }
+ .players { gap: 6px; margin-top: 7px; }
+ .players > div { padding: 8px 10px; }
+ .players b { font-size: 12px; }
+ .turn-clock { min-width: 105px; }
+ .board { gap: 3px; max-width: min(350px, max(220px, calc(100svh - 380px))); }
+ .cell span { font-size: 9px; }
+ .cell strong { font-size: 24px; }
+ .search-panel { margin: 0; position: fixed; bottom: var(--duel-keyboard, 0px); left: 0; right: 0; z-index: 35; border-radius: 14px 14px 0 0; box-shadow: 0 -8px 30px #0005; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+ .search-panel h2, .search-panel .muted { display: none; }
+ .search-panel label { font-size: 12px; margin: 0 0 5px; }
+ .search-panel .suggestions { position: absolute; bottom: 100%; left: 0; right: 0; max-height: min(30dvh, 200px); border: 1px solid #526d80; border-radius: 10px 10px 0 0; }
+ .search-panel .danger { padding: 6px 11px; margin-top: 6px; font-size: 11px; }
+ .board-panel { max-width: 376px; margin: 8px auto 14px; padding: 10px; }
+ .club img { width: 82%; height: 82%; padding: 6px; }
+ .invite-layout { grid-template-columns: 1fr; gap: 14px; }
+ .qr { margin: auto; width: 150px; height: 150px; }
+ .join-form { flex-wrap: wrap; }
+ .result-actions { flex-wrap: wrap; }
+}
+@media (max-width: 380px) { .match-bar { gap: 8px; } .connection { font-size: 10px; } .turn-clock { min-width: 94px; padding: 4px 8px; } }
+
+/* Compact setup/history columns, matching the in-game panel rhythm. */
+.duel-home { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 18px; align-items: start; }
+.duel-home .setup, .duel-home .history { max-width: none; min-width: 0; }
+.history-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.history-heading h2 { margin: 4px 0 0; }
+.history-total { font-size: 12px; color: #a4bdce; white-space: nowrap; }
+.history-row { justify-content: start; padding: 11px 0; }
+.opponent-avatar { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 9px; background: #21394a; color: #ffb27d; font-weight: 800; }
+.history-opponent { min-width: 0; flex: 1; font-size: 13px; overflow-wrap: anywhere; }
+.history-versus { color: #91acbf; font-size: 9px; font-weight: 700; }
+.history-opponent small { display: block; font-size: 11px; color: #a4bdce; margin-top: 3px; }
+.history-result { flex-shrink: 0; padding: 5px 8px; border-radius: 6px; background: #21394a; color: #b3c6d2; font-size: 11px; font-weight: 700; }
+.history-result.won { background: #173f35; color: #9ae0bc; }
+.history-result.lost { background: #482b31; color: #ffb2aa; }
+.history-empty { font-size: 13px; color: #a4bdce; padding: 14px 0; }
+.history .pagination { padding: 14px 0 0; gap: 12px; font-size: 12px; justify-content: space-between; }
+.history .pagination button { padding: 8px 12px; font-size: 12px; }
+.arrival-notice { border: 1px solid #dd833f; border-radius: 11px; background: #352a20; padding: 15px; margin: 12px 0 18px; }
+.arrival-notice h3 { margin: 6px 0; font-size: 19px; }
+.arrival-notice .candidate { padding: 9px 0 0; flex-wrap: wrap; }
+.arrival-notice .candidate span, .arrival-confirmed span { display: block; font-size: 12px; color: #d9c4b5; margin-top: 4px; }
+.arrival-confirmed { border-left: 3px solid #ff8735; background: #233629; border-radius: 7px; padding: 12px; margin: 12px 0 16px; }
+@media (max-width: 700px) { .duel-home { grid-template-columns: minmax(0, 1fr); gap: 0; } }

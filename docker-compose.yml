@@ -9,6 +9,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       ConnectionStrings__Postgres: ${POSTGRES_CONNECTION_STRING}
       Cors__AllowedOrigins__0: ${PUBLIC_ORIGIN:-http://localhost}
+      Duels__PublicHealthUrl: ${DUELS_PUBLIC_HEALTH_URL:-}
       Client__BaseUrl: ${PUBLIC_ORIGIN:-http://localhost}
       Authentication__Jwt__SigningKey: ${JWT_SIGNING_KEY}
       Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}

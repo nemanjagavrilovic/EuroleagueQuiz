@@ -310,6 +310,117 @@ namespace EuroleagueQuiz.Infrastructure.Persistence.Migrations
                     b.ToTable("DataSyncRuns");
                 });
 
+            modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.DuelCommandReceipt", b =>
+                {
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CommandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ResponseJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("RoomId", "ActorId", "CommandId");
+
+                    b.ToTable("DuelCommandReceipts");
+                });
+
+            modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.DuelMatchResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Difficulty")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("FinishedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("HostId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OpponentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("WinnerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomId");
+
+                    b.HasIndex("HostId", "FinishedAtUtc");
+
+                    b.HasIndex("OpponentId", "FinishedAtUtc");
+
+                    b.ToTable("DuelMatchResults");
+                });
+
+            modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.DuelRoom", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("HostId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("InstanceId")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("InviteHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime?>("NextActionAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("OpponentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("StateJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HostId");
+
+                    b.HasIndex("NextActionAtUtc");
+
+                    b.HasIndex("OpponentId");
+
+                    b.ToTable("DuelRooms");
+                });
+
             modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.GridScoringSchedule", b =>
                 {
                     b.Property<int>("Id")
@@ -1048,6 +1159,38 @@ namespace EuroleagueQuiz.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Challenge");
+                });
+
+            modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.DuelCommandReceipt", b =>
+                {
+                    b.HasOne("EuroleagueQuiz.Domain.Entities.DuelRoom", null)
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.DuelMatchResult", b =>
+                {
+                    b.HasOne("EuroleagueQuiz.Domain.Entities.DuelRoom", null)
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.DuelRoom", b =>
+                {
+                    b.HasOne("EuroleagueQuiz.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("HostId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("EuroleagueQuiz.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("OpponentId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("EuroleagueQuiz.Domain.Entities.League", b =>

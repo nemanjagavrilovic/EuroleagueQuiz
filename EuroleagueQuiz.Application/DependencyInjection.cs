@@ -15,7 +15,9 @@ public static class DependencyInjection
         services.AddScoped<PlayerPopularityService>();
         services.AddScoped<ITeamService, TeamService>();
         services.AddScoped<ISeasonService, SeasonService>();
-        services.AddScoped<IGridService, GridService>();
+        services.AddScoped<GridService>();
+        services.AddScoped<IGridService>(sp=>sp.GetRequiredService<GridService>());
+        services.AddScoped<DuelService>();
         services.AddScoped<IDailyGridService, DailyGridService>();
         services.AddSingleton(TimeProvider.System);
         services.AddScoped<ITeamHistoryGameService, TeamHistoryGameService>();

@@ -28,9 +28,32 @@ public sealed class EuroleagueDbContext : IdentityDbContext<ApplicationUser, Ide
     public DbSet<LeagueMember> LeagueMembers => Set<LeagueMember>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
+    public DbSet<DuelRoom> DuelRooms => Set<DuelRoom>();
+    public DbSet<DuelCommandReceipt> DuelCommandReceipts => Set<DuelCommandReceipt>();
+    public DbSet<DuelMatchResult> DuelMatchResults => Set<DuelMatchResult>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+        modelBuilder.Entity<DuelRoom>(e => {
+            e.HasKey(x=>x.Id); e.Property(x=>x.Id).ValueGeneratedNever();
+            e.Property(x=>x.StateJson).HasColumnType("jsonb");
+            e.Property(x=>x.InviteHash).HasMaxLength(64); e.Property(x=>x.InstanceId).HasMaxLength(40);
+            e.HasIndex(x=>x.NextActionAtUtc); e.HasIndex(x=>x.HostId);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x=>x.HostId).OnDelete(DeleteBehavior.Restrict);
+            e.HasOne<ApplicationUser>().WithMany().HasForeignKey(x=>x.OpponentId).OnDelete(DeleteBehavior.Restrict);
+        });
+        modelBuilder.Entity<DuelCommandReceipt>(e => {
+            e.HasKey(x=>new{x.RoomId,x.ActorId,x.CommandId});
+            e.Property(x=>x.ResponseJson).HasColumnType("jsonb"); e.Property(x=>x.Fingerprint).HasMaxLength(64);
+            e.HasOne<DuelRoom>().WithMany().HasForeignKey(x=>x.RoomId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<DuelMatchResult>(e => {
+            e.HasKey(x=>x.Id); e.Property(x=>x.Id).ValueGeneratedNever();
+            e.Property(x=>x.Outcome).HasMaxLength(30); e.Property(x=>x.Difficulty).HasMaxLength(20);
+            e.HasIndex(x=>new{x.HostId,x.FinishedAtUtc}); e.HasIndex(x=>new{x.OpponentId,x.FinishedAtUtc});
+            e.HasOne<DuelRoom>().WithMany().HasForeignKey(x=>x.RoomId).OnDelete(DeleteBehavior.Restrict);
+        });
 
         modelBuilder.Entity<PlayerGuessEvent>(entity =>
         {

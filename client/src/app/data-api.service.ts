@@ -1,5 +1,6 @@
+import { PUBLIC_API_REQUEST } from './public-api.context';
 import { inject, Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpContext } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../environments/environment';
 import { createGuestUuid } from './guest-identity';
@@ -276,7 +277,7 @@ export class DataApiService {
   }
 
   searchPlayers(term: string): Observable<Player[]> {
-    return this.http.get<Player[]>(`${this.baseUrl}/players/search`, { params: { term } });
+    return this.http.get<Player[]>(`${this.baseUrl}/players/search`, { params: { term }, context: new HttpContext().set(PUBLIC_API_REQUEST, true) });
   }
 
   getGridPlayerMatch(playerId: number, rowTeamIds: number[], columnTeamIds: number[], practiceSessionId?: string | null): Observable<GridPlayerMatch> {

@@ -41,7 +41,7 @@ public sealed class PlayerService : IPlayerService
 
     public async Task<IReadOnlyList<PlayerDto>> SearchAsync(string term, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(term)) return Array.Empty<PlayerDto>();
+        if (string.IsNullOrWhiteSpace(term) || term.Trim().Length < 2 || term.Length > 100) return Array.Empty<PlayerDto>();
         var players = await _players.SearchAsync(term.Trim(), 10, cancellationToken);
         return players.Select(PlayerDto.FromEntity).ToList();
     }
@@ -60,15 +60,15 @@ public sealed class PlayerService : IPlayerService
         var cells = new List<GridCellDto>();
 
         for (var row = 0; row < 3; row++)
-        for (var column = 0; column < 3; column++)
-        {
-            if (teamIds.Contains(request.RowTeamIds[row]) && teamIds.Contains(request.ColumnTeamIds[column]))
+            for (var column = 0; column < 3; column++)
             {
-                var commonPlayers = await _relationships.GetPlayersForTeamsAsync(request.RowTeamIds[row], request.ColumnTeamIds[column], cancellationToken);
-                var playerCount = commonPlayers.Select(x => x.PlayerId).Distinct().Count();
-                cells.Add(new GridCellDto(row, column, request.RowTeamIds[row], request.ColumnTeamIds[column], playerCount));
+                if (teamIds.Contains(request.RowTeamIds[row]) && teamIds.Contains(request.ColumnTeamIds[column]))
+                {
+                    var commonPlayers = await _relationships.GetPlayersForTeamsAsync(request.RowTeamIds[row], request.ColumnTeamIds[column], cancellationToken);
+                    var playerCount = commonPlayers.Select(x => x.PlayerId).Distinct().Count();
+                    cells.Add(new GridCellDto(row, column, request.RowTeamIds[row], request.ColumnTeamIds[column], playerCount));
+                }
             }
-        }
 
         _guesses?.Add("grid", player.Id);
         return new GridPlayerMatchResponse(PlayerDto.FromEntity(player), cells);

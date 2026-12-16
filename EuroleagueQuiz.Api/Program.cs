@@ -1,3 +1,5 @@
+using EuroleagueQuiz.Api.Duels;
+using EuroleagueQuiz.Application.Interfaces;
 using EuroleagueQuiz.Application;
 using EuroleagueQuiz.Api.Authentication;
 using EuroleagueQuiz.Api.Administration;
@@ -21,6 +23,11 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddScoped<PlayerGuessTrackingFilter>();
 builder.Services.AddControllers(options => options.Filters.AddService<PlayerGuessTrackingFilter>());
+builder.Services.AddSignalR(o=> {o.KeepAliveInterval=TimeSpan.FromSeconds(5);o.ClientTimeoutInterval=TimeSpan.FromSeconds(12);o.MaximumReceiveMessageSize=4096;});
+builder.Services.AddSingleton<DuelLive>();
+builder.Services.AddSingleton<IDuelLive>(sp=>sp.GetRequiredService<DuelLive>());
+builder.Services.AddHostedService<DuelWorker>();
+builder.Services.AddHttpClient("DuelHealth",c=>c.Timeout=TimeSpan.FromSeconds(2));
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddApplication();
@@ -106,6 +113,11 @@ var authentication = builder.Services.AddAuthentication(options =>
     };
     options.Events = new JwtBearerEvents
     {
+        OnMessageReceived = context => {
+            if(context.HttpContext.Request.Path == "/api/duels/live")
+                context.Token=context.Request.Query["access_token"];
+            return Task.CompletedTask;
+        },
         OnTokenValidated = async context =>
         {
             if (!Guid.TryParse(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
@@ -188,6 +200,8 @@ builder.Services.AddRateLimiter(options =>
         }, cancellationToken);
     };
 
+    AddUserOrIpPolicy(options, "DuelCreate", "DuelCreate", 12, TimeSpan.FromHours(1));
+    AddUserOrIpPolicy(options, "Duels", "Duels", 120, TimeSpan.FromMinutes(1));
     AddIpPolicy(options, RateLimitPolicies.Login, "Login", 10, TimeSpan.FromMinutes(1));
     AddIpPolicy(options, RateLimitPolicies.Registration, "Registration", 5, TimeSpan.FromHours(1));
     AddUserOrIpPolicy(options, RateLimitPolicies.AccountEmail, "AccountEmail", 3, TimeSpan.FromHours(1));
@@ -225,6 +239,7 @@ app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHub<DuelHub>("/api/duels/live", o=>o.CloseOnAuthenticationExpiration=true).RequireRateLimiting("Duels");
 await IdentitySeeder.SeedAsync(app.Services);
 app.Run();
 

@@ -1,4 +1,4 @@
-# EuroLeague Player Grid
+﻿# EuroLeague Player Grid
 
 Initial data-foundation implementation for a EuroLeague player grid application.
 
@@ -114,3 +114,12 @@ that omit it (or send null) preserve the saved nickname for older clients; sendi
 an empty string clears it. Auth responses include the optional nickname alongside
 the derived `displayName`. The database unique index also protects simultaneous
 claims, returning a readable error if another user wins the nickname.
+
+## Live Grid Duel
+
+Registered players can challenge friends in a separate live X/O Grid mode. See [setup, rules, manual migration and cross-app checks](DUELS.md).
+
+
+### Courtside portal header
+
+The Angular header uses a separate brand/account row and 17px navigation rail, with a rounded NEW badge on Live duels. Secondary destinations live under the desktop More disclosure and appear directly in the mobile burger menu (900px and below). Outside click, navigation and Escape close disclosures; Escape restores trigger focus. Profile/admin links and footer destinations are retained. Header UI regression checks are part of `client/scripts/test-duel-ui.cjs`. No API or schema changes.

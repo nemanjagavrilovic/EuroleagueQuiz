@@ -31,6 +31,8 @@ const adminGuard: CanActivateFn = () => inject(AuthService).user()?.roles.includ
 
 const routes: Routes = [
   { path: '', component: HomeComponent },
+  { path: 'duels', canActivate: [signedInGuard], loadComponent: () => import('./app/duels/duel.component').then(m=>m.DuelComponent) },
+  { path: 'duels/:id', canActivate: [signedInGuard], loadComponent: () => import('./app/duels/duel.component').then(m=>m.DuelComponent) },
   { path: 'grid', redirectTo: 'grid/normal', pathMatch: 'full' },
   { path: 'grid/:difficulty', component: GridGameComponent },
   { path: 'team-history', component: TeamHistoryComponent },

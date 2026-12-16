@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, HostListener, ViewChild, inject } from '@angular/core';
+﻿import { ChangeDetectionStrategy, Component, ElementRef, HostListener, ViewChild, inject } from '@angular/core';
 import { GameLayoutService } from './shared/game-layout/game-layout.service';
 import { SeoService } from './seo.service';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
@@ -23,6 +23,8 @@ import { GridScoringNoticeComponent } from './shared/grid-scoring-notice/grid-sc
 export class AppComponent {
   @ViewChild('navigationHeader') private navigationHeader?: ElementRef<HTMLElement>;
   @ViewChild('menuToggle') private menuToggle?: ElementRef<HTMLButtonElement>;
+  @ViewChild('moreMenu') private moreMenu?: ElementRef<HTMLElement>;
+  @ViewChild('moreToggle') private moreToggle?: ElementRef<HTMLButtonElement>;
   @ViewChild('accountMenu') private accountMenu?: ElementRef<HTMLElement>;
   private readonly seo = inject(SeoService);
   private readonly analytics = inject(AnalyticsService);
@@ -32,23 +34,33 @@ export class AppComponent {
   readonly cookieConsent = inject(CookieConsentService);
   mobileMenuOpen = false;
   profileMenuOpen = false;
+  moreMenuOpen = false;
 
   constructor() {
     inject(Router).events.pipe(filter(event => event instanceof NavigationEnd), takeUntilDestroyed()).subscribe(() => {
-      this.closeMobileMenu(); this.closeProfileMenu();
+      this.closeNavigationMenus(); this.closeProfileMenu();
     });
   }
-  toggleMobileMenu(): void { this.mobileMenuOpen = !this.mobileMenuOpen; this.closeProfileMenu(); }
+  toggleMobileMenu(): void { this.mobileMenuOpen = !this.mobileMenuOpen; this.closeProfileMenu(); this.closeMoreMenu(); }
   closeMobileMenu(restoreFocus = false): void {
     const wasOpen = this.mobileMenuOpen;
     this.mobileMenuOpen = false;
     if (wasOpen && restoreFocus) this.menuToggle?.nativeElement.focus();
   }
   @HostListener('window:resize')
-  closeMobileMenuOnDesktop(): void { if (window.innerWidth > 1050) this.closeMobileMenu(); }
+  closeMobileMenuOnDesktop(): void { if (window.innerWidth > 900) this.closeMobileMenu(); else this.closeMoreMenu(); }
 
-  toggleProfileMenu(): void { this.closeMobileMenu(); this.profileMenuOpen = !this.profileMenuOpen; }
-  closeProfileMenu(): void { this.profileMenuOpen = false; }
+  toggleProfileMenu(): void { this.closeNavigationMenus(); this.profileMenuOpen = !this.profileMenuOpen; }
+  closeProfileMenu(restoreFocus = false): void {
+    const wasOpen = this.profileMenuOpen; this.profileMenuOpen = false;
+    if (wasOpen && restoreFocus) this.accountMenu?.nativeElement.querySelector<HTMLButtonElement>('.profile-trigger')?.focus();
+  }
+  toggleMoreMenu(): void { this.moreMenuOpen = !this.moreMenuOpen; this.closeProfileMenu(); }
+  closeMoreMenu(restoreFocus = false): void {
+    const wasOpen = this.moreMenuOpen; this.moreMenuOpen = false;
+    if (wasOpen && restoreFocus) this.moreToggle?.nativeElement.focus();
+  }
+  closeNavigationMenus(): void { this.closeMobileMenu(); this.closeMoreMenu(); }
 
   logout(): void {
     this.closeProfileMenu();
@@ -58,9 +70,10 @@ export class AppComponent {
   @HostListener('document:click', ['$event'])
   closeProfileMenuFromOutside(event: MouseEvent): void {
     if (this.mobileMenuOpen && !this.navigationHeader?.nativeElement.contains(event.target as Node)) this.closeMobileMenu();
+    if (this.moreMenuOpen && !this.moreMenu?.nativeElement.contains(event.target as Node)) this.closeMoreMenu();
     if (this.profileMenuOpen && !this.accountMenu?.nativeElement.contains(event.target as Node)) this.closeProfileMenu();
   }
 
   @HostListener('document:keydown.escape')
-  closeProfileMenuFromKeyboard(): void { this.closeProfileMenu(); this.closeMobileMenu(true); }
+  closeProfileMenuFromKeyboard(): void { this.closeProfileMenu(true); this.closeMoreMenu(true); this.closeMobileMenu(true); }
 }

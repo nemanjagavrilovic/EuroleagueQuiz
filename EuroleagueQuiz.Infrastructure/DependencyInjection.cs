@@ -1,7 +1,8 @@
-using EuroleagueQuiz.Domain.Repositories;
+﻿using EuroleagueQuiz.Domain.Repositories;
 using EuroleagueQuiz.Application.Interfaces;
 using EuroleagueQuiz.Infrastructure.Persistence;
 using EuroleagueQuiz.Infrastructure.Repositories;
+using EuroleagueQuiz.Infrastructure.Caching;
 using EuroleagueQuiz.Infrastructure.DataProviders.InCrowd;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -51,10 +52,16 @@ public static class DependencyInjection
             .AddEntityFrameworkStores<EuroleagueDbContext>()
             .AddDefaultTokenProviders();
 
-        services.AddScoped<IPlayerRepository, PlayerRepository>();
+        services.AddScoped<IDuelRepository, DuelRepository>();
+        services.AddMemoryCache();
+        services.AddScoped<PlayerRepository>();
+        services.AddScoped<IPlayerRepository>(provider => provider.GetRequiredService<PlayerRepository>());
+        services.AddScoped<IPlayerSearchCacheWarmup>(provider => provider.GetRequiredService<PlayerRepository>());
+        services.AddHostedService<PlayerSearchCacheWarmup>();
         services.AddScoped<ITeamRepository, TeamRepository>();
         services.AddScoped<ISeasonRepository, SeasonRepository>();
         services.AddScoped<IPlayerTeamSeasonRepository, PlayerTeamSeasonRepository>();
+        services.AddScoped<IGridCatalogRepository, GridCatalogRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IDailyGridRepository, DailyGridRepository>();
         services.AddScoped<IDailyGameRepository, DailyGameRepository>();
