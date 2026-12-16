@@ -10,6 +10,7 @@ public interface IDuelRepository
     Task<IReadOnlyList<Guid>> DueAsync(DateTime now, string instanceId, CancellationToken ct);
     Task<IReadOnlyList<DuelMatchResult>> HistoryAsync(Guid userId, int page, CancellationToken ct);
     Task<DuelHistoryPage> HistoryPageAsync(Guid userId, int page, CancellationToken ct);
+    void Add(AuditLog auditLog);
     Task SaveAsync(CancellationToken ct);
 }
 

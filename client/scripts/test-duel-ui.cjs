@@ -8,7 +8,7 @@ const root=path.resolve(__dirname,'../dist/euroleague-quiz-client/browser');
 const host='11111111-1111-4111-8111-111111111111',guest='22222222-2222-4222-8222-222222222222';
 const row=['Real Madrid','Olympiacos','Barcelona'],column=['Monaco','Fenerbahce','Efes'];
 const grid={rowTeams:row.map((name,i)=>({id:i+1,name})),columnTeams:column.map((name,i)=>({id:i+4,name}))};
-let room,delayGet=false,loseAnswer=false,retryFailure=false;const commands=[];const searchHeaders=[];
+let room,delayGet=false,loseAnswer=false,retryFailure=false;const commands=[];const searchHeaders=[];const duelReportRequests=[];let failDuelReport=false;
 const sockets=new Set();
 const notify=()=>{for(const s of sockets)if(s.readyState===1)s.send(JSON.stringify({type:1,target:'Changed',arguments:[room.id]})+'\x1e');};
 function view(){const now=Date.now();return {...room,serverTimeUtc:new Date(now).toISOString(),remainingSeconds:room.deadlineUtc?Math.max(0,(Date.parse(room.deadlineUtc)-now)/1000):room.remainingSeconds};}
@@ -18,7 +18,16 @@ const jwt='e30.'+Buffer.from(JSON.stringify({exp:Math.floor(Date.now()/1000)+360
 const server=http.createServer(async(req,res)=>{
  const url=new URL(req.url,'http://fixture');let text='';for await(const chunk of req)text+=chunk;const body=text?JSON.parse(text):{};
  if(url.pathname==='/api/auth/refresh'&&req.headers['x-fixture-guest'])return json(res,{message:'Not signed in'},401);
- if(url.pathname==='/api/auth/refresh')return json(res,{accessToken:jwt,accessTokenExpiresAtUtc:new Date(Date.now()+3600000).toISOString(),user:{id:host,email:'alex@example.test',displayName:'Alex Demo',roles:['Free'],subscriptionPlan:'Free'}});
+ if(url.pathname==='/api/auth/refresh')return json(res,{accessToken:jwt,accessTokenExpiresAtUtc:new Date(Date.now()+3600000).toISOString(),user:{id:host,email:'alex@example.test',displayName:'Alex Demo',roles:req.headers['x-fixture-admin']?['Admin']:['Free'],subscriptionPlan:'Free'}});
+ if(url.pathname==='/api/admin/audit-logs/duel-activity'){
+  duelReportRequests.push(Object.fromEntries(url.searchParams));
+  if(failDuelReport)return json(res,{message:'Report unavailable'},503);
+  return json(res,{matchesStarted:12,rematchesStarted:3,invitationsCreated:9,startedToday:2,today:'2026-12-17',trackingStartedAtUtc:'2026-12-17T10:00:00Z',fromUtc:url.searchParams.get('fromUtc'),toUtc:url.searchParams.get('toUtc')});
+ }
+ if(url.pathname==='/api/admin/audit-logs/guests-today')return json(res,{uniqueGuests:5,date:'2026-12-17',resetsAtUtc:'2026-12-18T00:00:00Z'});
+ if(url.pathname==='/api/admin/audit-logs/guest-activity')return json(res,{uniqueGuests:5,gamesPlayed:8,completedGames:4,completionRate:50,trackingStartedAtUtc:null,games:[]});
+ if(url.pathname==='/api/admin/audit-logs/community-report')return json(res,{message:'Separate report unavailable in fixture'},503);
+ if(url.pathname==='/api/admin/audit-logs')return json(res,{entries:[{id:1,occurredAtUtc:'2026-12-17T10:00:00Z',actorType:'System',actorDisplayName:'System',action:'Duel.Started',result:'Success',entityType:'DuelMatch',entityId:'match-demo',detailsJson:'{"difficulty":"Easy","isRematch":false}'}],page:1,pageSize:25,totalCount:1,totalPages:1});
  if(url.pathname==='/api/duels/history')return json(res,[]);
  if(url.pathname==='/api/duels/history/page'){
   const page=Number(url.searchParams.get('page')||1);const all=Array.from({length:23},(_,i)=>({id:'history-'+i,roomId:'old',hostId:host,opponentId:guest,opponentName:'Rival '+(i+1),winnerId:i%3===0?host:i%3===1?guest:null,outcome:'Win',difficulty:'Normal',finishedAtUtc:'2026-12-16T12:00:00Z'}));
@@ -174,6 +183,28 @@ const tick=setInterval(()=>{if(room?.phase==='Countdown'&&Date.parse(room.deadli
      if(width<=900){await header.getByRole('button',{name:'Open navigation',exact:true}).click();assert.equal(await header.locator('.feature-badge').isVisible(),true);await guestPage.keyboard.press('Escape');}
     }
    }finally{await guestContext.close();}
+  });
+  await check('admin duel activity shows totals, date filters and independent error handling',async()=>{
+   const adminContext=await browser.newContext({viewport:{width:1280,height:900},extraHTTPHeaders:{'x-fixture-admin':'1'}});
+   await adminContext.route('https://**/*',route=>route.abort());const adminPage=await adminContext.newPage();adminPage.on('pageerror',e=>errors.push(e.message));
+   try{
+    await adminPage.goto(origin+'/admin/audit-logs');const panel=adminPage.getByRole('region',{name:'Live Grid Duel'});
+    await panel.getByText('Matches started',{exact:true}).waitFor();
+    assert.deepEqual(await panel.locator('.duel-metrics strong').allTextContents(),['12','3','9']);
+    assert.equal(await panel.locator('.duel-today strong').innerText(),'2');
+    await adminPage.locator('input[name="fromDate"]').fill('2026-12-01');await adminPage.locator('input[name="toDate"]').fill('2026-12-17');
+    await adminPage.getByRole('button',{name:'Apply',exact:true}).click();await adminPage.waitForFunction(()=>document.querySelector('.duel-metrics strong')?.textContent==='12');
+    assert.ok(duelReportRequests.at(-1).fromUtc);assert.ok(duelReportRequests.at(-1).toUtc);
+    await panel.getByRole('button',{name:'View match-start events',exact:true}).click();
+    await adminPage.waitForFunction(()=>document.querySelector('select[name="action"]').value==='Duel.Started');
+    await adminPage.waitForFunction(()=>document.querySelector('.duel-metrics strong')?.textContent==='12');
+    assert.ok((await adminPage.locator('select[name="actorType"] option').allTextContents()).includes('System'));
+    if(process.env.DUEL_SCREENSHOT_DIR)await adminPage.screenshot({path:path.join(process.env.DUEL_SCREENSHOT_DIR,'admin-duel-activity.png'),fullPage:false});
+    await adminPage.setViewportSize({width:375,height:800});assert.equal(await adminPage.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    failDuelReport=true;await adminPage.getByRole('button',{name:'Apply',exact:true}).click();await panel.getByText('Duel activity could not be loaded. Apply the filters to try again.',{exact:true}).waitFor();
+    assert.equal(await adminPage.locator('.guest-activity').getByText('Guest gameplay',{exact:true}).isVisible(),true);
+    assert.equal(await adminPage.locator('.audit-row').count(),1);
+   }finally{failDuelReport=false;await adminContext.close();}
   });
   assert.ok(searchHeaders.length>0);assert.ok(searchHeaders.every(value=>value===undefined),'public player search must not send a bearer token');
   assert.deepEqual(errors,[]);process.stdout.write('All real-Angular browser checks passed. No real API or database was used.\n');

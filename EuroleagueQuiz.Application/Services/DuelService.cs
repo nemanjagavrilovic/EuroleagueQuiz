@@ -54,9 +54,10 @@ public sealed class DuelService(IDuelRepository repo, GridService grids,
                 Fingerprint = Hash("create:" + difficulty),
                 ResponseJson = JsonSerializer.Serialize(created, Json)
             });
+            repo.Add(new AuditLog(now, actor, "User", "Duel.Created", "Success", "DuelRoom", room.Id.ToString(),
+                null, JsonSerializer.Serialize(new { difficulty = difficulty.ToString() }, Json)));
             await repo.SaveAsync(ct); return created;
         }, ct);
-        await live.AuditAsync(response.Id, actor, "Created", new { response.Difficulty }, ct);
         return response;
     }
     public async Task<DuelView> GetAsync(Guid actor, Guid id, CancellationToken ct)
@@ -121,7 +122,20 @@ public sealed class DuelService(IDuelRepository repo, GridService grids,
             var phaseBeforeTick = state.Phase; var movesBeforeTick = state.Match?.Moves.Count ?? 0;
             changed |= DuelRules.Tick(state, room.ExpiresAtUtc, Now);
             if ((state.Match?.Moves.Count ?? 0) > movesBeforeTick) auditAction = "TurnTimedOut";
-            if (phaseBeforeTick == "Countdown" && state.Phase == "Playing") auditAction = "Started";
+            if (phaseBeforeTick == "Countdown" && state.Phase == "Playing")
+            {
+                // Save in the room transaction, independently of a simultaneous
+                // answer/presence event. Receipt retries cannot duplicate a start.
+                var started = state.Match!;
+                var details = JsonSerializer.Serialize(new { roomId = id, matchId = started.Id,
+                    hostId = room.HostId, opponentId = room.OpponentId, difficulty = state.Difficulty,
+                    isRematch = state.Boards.Count > 1 }, Json);
+                repo.Add(new AuditLog(Now, null, "System", "Duel.Started", "Success", "DuelMatch",
+                    started.Id.ToString(), null, details));
+                if (state.Boards.Count > 1)
+                    repo.Add(new AuditLog(Now, null, "System", "Duel.RematchStarted", "Success", "DuelMatch",
+                        started.Id.ToString(), null, details));
+            }
             string? message = null;
             if (presence.HasValue && actor.HasValue)
             {

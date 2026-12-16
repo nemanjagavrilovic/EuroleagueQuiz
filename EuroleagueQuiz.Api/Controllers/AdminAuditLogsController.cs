@@ -1,4 +1,4 @@
-using EuroleagueQuiz.Api.Administration;
+﻿using EuroleagueQuiz.Api.Administration;
 using EuroleagueQuiz.Api.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using EuroleagueQuiz.Infrastructure.Identity;
@@ -40,6 +40,13 @@ public sealed class AdminAuditLogsController(AdminAuditLogService auditLogs, Adm
     [HttpGet("guests-today")]
     public async Task<IActionResult> GuestsToday(CancellationToken cancellationToken) =>
         Ok(await auditLogs.GetGuestsTodayAsync(cancellationToken));
+
+    [HttpGet("duel-activity")]
+    public async Task<IActionResult> DuelActivity([FromQuery] DateTime? fromUtc, [FromQuery] DateTime? toUtc, CancellationToken cancellationToken)
+    {
+        try { return Ok(await auditLogs.GetDuelActivityAsync(fromUtc, toUtc, cancellationToken)); }
+        catch (ArgumentException exception) { return BadRequest(new { message = exception.Message }); }
+    }
 
     [HttpGet("guest-activity")]
     public async Task<IActionResult> GuestActivity(

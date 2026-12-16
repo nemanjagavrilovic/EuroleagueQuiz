@@ -81,6 +81,8 @@ public sealed class DuelServiceTests
     internal sealed class MemoryRepo : IDuelRepository
     {
         public int LockCalls { get; private set; }
+        public List<AuditLog> Audits = [];
+        public void Add(AuditLog auditLog) => Audits.Add(auditLog);
         private readonly SemaphoreSlim gate = new(1); public Dictionary<Guid, DuelRoom> Rooms = []; public HashSet<Guid> Users = []; public List<DuelMatchResult> Results = []; private readonly List<DuelCommandReceipt> receipts = [];
         public async Task<T> LockedAsync<T>(Guid id, Func<Task<T>> action, CancellationToken ct) { LockCalls++; await gate.WaitAsync(ct); try { return await action(); } finally { gate.Release(); } }
         public Task<DuelRoom?> FindAsync(Guid id, CancellationToken ct) => Task.FromResult(Rooms.GetValueOrDefault(id)); public void Add(DuelRoom room) => Rooms.Add(room.Id, room);

@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+﻿import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { CommunityReport } from './admin-report/community-report.model';
@@ -35,6 +35,8 @@ export interface AuditLogFilters {
   fromUtc: string;
   toUtc: string;
 }
+
+export interface DuelActivity { matchesStarted:number; rematchesStarted:number; invitationsCreated:number; startedToday:number; today:string; trackingStartedAtUtc:string|null; fromUtc:string|null; toUtc:string|null; }
 
 export interface GuestsToday { uniqueGuests: number; date: string; resetsAtUtc: string; }
 
@@ -74,6 +76,13 @@ export class AdminAuditLogsService {
 
   getGuestsToday(): Observable<GuestsToday> {
     return this.http.get<GuestsToday>(`${this.baseUrl}/guests-today`);
+  }
+
+  getDuelActivity(fromUtc: string, toUtc: string): Observable<DuelActivity> {
+    let params = new HttpParams();
+    if (fromUtc) params = params.set('fromUtc', fromUtc);
+    if (toUtc) params = params.set('toUtc', toUtc);
+    return this.http.get<DuelActivity>(`${this.baseUrl}/duel-activity`, { params });
   }
 
   getGuestActivity(fromUtc: string, toUtc: string): Observable<GuestActivity> {

@@ -1,4 +1,4 @@
-using EuroleagueQuiz.Infrastructure.Persistence;
+﻿using EuroleagueQuiz.Infrastructure.Persistence;
 using EuroleagueQuiz.Domain.Auditing;
 using EuroleagueQuiz.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -34,8 +34,27 @@ public sealed record GuestActivityResponse(
 
 public sealed record GuestsTodayResponse(int UniqueGuests, DateOnly Date, DateTime ResetsAtUtc);
 
+public sealed record DuelActivityResponse(int MatchesStarted, int RematchesStarted, int InvitationsCreated,
+    int StartedToday, DateOnly Today, DateTime? TrackingStartedAtUtc, DateTime? FromUtc, DateTime? ToUtc);
+
 public sealed class AdminAuditLogService(EuroleagueDbContext db, TimeProvider? clock = null)
 {
+    public async Task<DuelActivityResponse> GetDuelActivityAsync(DateTime? fromUtc, DateTime? toUtc, CancellationToken ct)
+    {
+        var from = fromUtc?.ToUniversalTime(); var to = toUtc?.ToUniversalTime();
+        if (from > to) throw new ArgumentException("The start date must be before the end date.");
+        var logs = db.AuditLogs.AsNoTracking();
+        var starts = DuelActivityQueries.Starts(logs);
+        var matches = await DuelActivityQueries.InPeriod(starts, from, to).CountAsync(ct);
+        var rematches = await DuelActivityQueries.InPeriod(DuelActivityQueries.Rematches(logs), from, to).CountAsync(ct);
+        var invites = await DuelActivityQueries.InPeriod(DuelActivityQueries.Invitations(logs), from, to).CountAsync(ct);
+        var today = DateOnly.FromDateTime((clock ?? TimeProvider.System).GetUtcNow().UtcDateTime);
+        var dayStart = today.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc); var dayEnd = dayStart.AddDays(1);
+        var todayCount = await starts.Where(x => x.StartedAtUtc >= dayStart && x.StartedAtUtc < dayEnd).CountAsync(ct);
+        var first = await starts.Select(x => (DateTime?)x.StartedAtUtc).MinAsync(ct);
+        return new(matches, rematches, invites, todayCount, today, first, from, to);
+    }
+
     public async Task<GuestsTodayResponse> GetGuestsTodayAsync(CancellationToken cancellationToken)
     {
         var date = DateOnly.FromDateTime((clock ?? TimeProvider.System).GetUtcNow().UtcDateTime);

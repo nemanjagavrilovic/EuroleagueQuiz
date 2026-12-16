@@ -1,11 +1,11 @@
-import { AdminCommunityReportComponent } from './admin-report/admin-community-report.component';
+﻿import { AdminCommunityReportComponent } from './admin-report/admin-community-report.component';
 import { ChangeDetectionStrategy, Component, inject, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { catchError, finalize, forkJoin, of, Subscription } from 'rxjs';
-import { AdminAuditLog, AdminAuditLogPage, AdminAuditLogsService, GuestActivity, GuestsToday } from './admin-audit-logs.service';
+import { AdminAuditLog, AdminAuditLogPage, AdminAuditLogsService, GuestActivity, GuestsToday, DuelActivity } from './admin-audit-logs.service';
 
 @Component({
   selector: 'app-admin-audit-logs',
@@ -22,13 +22,15 @@ export class AdminAuditLogsComponent implements OnDestroy {
   readonly error = signal('');
   readonly guestActivity = signal<GuestActivity | null>(null);
   readonly activityError = signal('');
+  readonly duelActivity = signal<DuelActivity | null>(null);
+  readonly duelActivityError = signal('');
   readonly guestsToday = signal<GuestsToday | null>(null);
   readonly guestsTodayLoading = signal(false);
   readonly guestsTodayError = signal('');
   private todayRequest?: Subscription;
   private request?: Subscription;
   readonly actions = [
-    ...['Created', 'JoinRequested', 'OpponentApproved', 'Ready', 'Answered', 'Surrendered', 'RematchRequested', 'RematchDeclined', 'Started', 'Paused', 'Resumed', 'TurnTimedOut', 'Finished'].map(action=>`Duel.${action}`),
+    ...['Created', 'JoinRequested', 'OpponentApproved', 'Ready', 'Answered', 'Surrendered', 'RematchRequested', 'RematchDeclined', 'RematchStarted', 'Started', 'Paused', 'Resumed', 'TurnTimedOut', 'Finished'].map(action=>`Duel.${action}`),
     'League.Created', 'League.AdminDeleted', 'League.OwnershipTransferred', 'League.Renamed', 'League.Deleted', 'League.Joined', 'League.Left', 'League.AccessCodeRotated', 'League.GamesUpdated', 'League.MemberRemoved',
     'User.Registered', 'User.ProfileUpdated',
     'Auth.LoginSucceeded', 'Auth.LoginFailed', 'Auth.Logout', 'Auth.GoogleLoginSucceeded',
@@ -60,6 +62,8 @@ export class AdminAuditLogsComponent implements OnDestroy {
     this.loading.set(true);
     this.error.set('');
     this.activityError.set('');
+    this.duelActivityError.set('');
+    this.duelActivity.set(null);
     this.result.set(null);
     this.guestActivity.set(null);
     const filters = {
@@ -72,12 +76,16 @@ export class AdminAuditLogsComponent implements OnDestroy {
     };
     this.request = forkJoin({
       page: this.api.getPage(filters, this.page, this.pageSize),
+      duels: this.api.getDuelActivity(filters.fromUtc, filters.toUtc).pipe(catchError(() => {
+        this.duelActivityError.set('Duel activity could not be loaded. Apply the filters to try again.');
+        return of(null);
+      })),
       activity: this.api.getGuestActivity(filters.fromUtc, filters.toUtc).pipe(catchError(() => {
         this.activityError.set('Guest activity could not be loaded. Apply the filters to try again.');
         return of(null);
       }))
     }).pipe(finalize(() => this.loading.set(false))).subscribe({
-      next: ({ page, activity }) => { this.result.set(page); this.page = page.page; this.guestActivity.set(activity); },
+      next: ({ page, activity, duels }) => { this.result.set(page); this.page = page.page; this.guestActivity.set(activity); this.duelActivity.set(duels); },
       error: (error: HttpErrorResponse) => this.error.set(
         (error.error as { message?: string } | null)?.message || 'Audit logs could not be loaded.')
     });
@@ -92,6 +100,11 @@ export class AdminAuditLogsComponent implements OnDestroy {
       next: value => this.guestsToday.set(value),
       error: () => this.guestsTodayError.set("Today's guest count could not be loaded.")
     });
+  }
+
+  showDuelStarts(): void {
+    this.action = 'Duel.Started'; this.search = ''; this.actorType = ''; this.resultFilter = '';
+    this.applyFilters();
   }
 
   applyFilters(): void { this.page = 1; this.load(); }

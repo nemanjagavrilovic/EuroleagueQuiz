@@ -14,6 +14,7 @@ public sealed class DuelRepository(EuroleagueDbContext db) : IDuelRepository
          var result = await action(); await tx.CommitAsync(ct); return result;
      });
     public Task<DuelRoom?> FindAsync(Guid id, CancellationToken ct) => db.DuelRooms.SingleOrDefaultAsync(x => x.Id == id, ct);
+    public void Add(AuditLog auditLog) => db.AuditLogs.Add(auditLog);
     public void Add(DuelRoom room) => db.DuelRooms.Add(room);
     public Task<string?> ActiveNameAsync(Guid id, CancellationToken ct) => db.Users.AsNoTracking().Where(u => u.Id == id && !u.IsDeleted && !u.MustChangePassword && u.EmailConfirmed).Select(u => u.Nickname ?? u.DisplayName).SingleOrDefaultAsync(ct);
     public Task<DuelCommandReceipt?> ReceiptAsync(Guid room, Guid actor, Guid command, CancellationToken ct) => db.DuelCommandReceipts.SingleOrDefaultAsync(x => x.RoomId == room && x.ActorId == actor && x.CommandId == command, ct);

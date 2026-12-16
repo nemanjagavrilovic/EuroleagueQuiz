@@ -1,9 +1,27 @@
-<main class="audit-shell">
+﻿<main class="audit-shell">
   <nav class="admin-nav" aria-label="Administration"><a routerLink="/admin/users">User management</a><a routerLink="/admin/audit-logs" class="active">Audit logs</a></nav>
   <header class="audit-header">
     <div><p class="eyebrow">ADMINISTRATION</p><h1>Audit logs</h1><p>Review guest gameplay, security, account, administration and data-import events. Entries are append-only.</p></div>
     <span class="count" *ngIf="result() as data">{{ data.totalCount }} events</span>
   </header>
+
+  <section class="guest-activity duel-activity" aria-labelledby="duel-activity-title" [attr.aria-busy]="loading()">
+    <div class="activity-heading"><h2 id="duel-activity-title">Live Grid Duel</h2><span>{{ fromDate || toDate ? 'Selected dates' : 'All recorded activity' }}</span></div>
+    <ng-container *ngIf="duelActivity() as duels">
+      <div class="duel-today"><strong>{{ duels.startedToday | number }}</strong><span>matches started today · {{ duels.today }} · UTC</span></div>
+      <div class="activity-metrics duel-metrics">
+        <article><span>Matches started</span><strong>{{ duels.matchesStarted | number }}</strong><small>One count per match, including rematches</small></article>
+        <article><span>Rematches started</span><strong>{{ duels.rematchesStarted | number }}</strong><small>Already included in matches started</small></article>
+        <article><span>Invitations created</span><strong>{{ duels.invitationsCreated | number }}</strong><small>One count per duel room</small></article>
+      </div>
+      <p class="activity-note">A match counts after both players are ready and the countdown ends. Page refreshes, reconnects and repeated requests do not add starts. Date filters apply to the cards; today's count always uses the current UTC day.</p>
+      <p class="activity-note">Reliable match-start tracking begins with this update; older duels are not backfilled. Invitations may include earlier records.</p>
+      <p class="activity-note" *ngIf="duels.trackingStartedAtUtc">First tracked match: {{ duels.trackingStartedAtUtc | date:'medium' }}.</p>
+      <button type="button" class="secondary" (click)="showDuelStarts()" [disabled]="loading()">View match-start events</button>
+    </ng-container>
+    <p class="activity-note" *ngIf="loading()">Loading duel activity…</p>
+    <p class="notice error" *ngIf="duelActivityError() && !loading()" role="alert">{{ duelActivityError() }}</p>
+  </section>
 
   <section class="guest-activity" aria-labelledby="guest-activity-title" [attr.aria-busy]="loading()">
     <div class="activity-heading"><h2 id="guest-activity-title">Guest gameplay</h2><span>{{ fromDate || toDate ? 'Selected dates' : 'All recorded activity' }}</span></div>
@@ -38,7 +56,7 @@
   <form class="filters" (ngSubmit)="applyFilters()">
     <label>Search<input name="search" [(ngModel)]="search" placeholder="Player name, user/guest ID or action" autocomplete="off"></label>
     <label>Action<select name="action" [(ngModel)]="action"><option value="">All actions</option><option *ngFor="let item of actions" [value]="item">{{ item }}</option></select></label>
-    <label>Actor<select name="actorType" [(ngModel)]="actorType"><option value="">All actors</option><option>Guest</option><option>User</option><option>Admin</option><option>Anonymous</option></select></label>
+    <label>Actor<select name="actorType" [(ngModel)]="actorType"><option value="">All actors</option><option>Guest</option><option>User</option><option>Admin</option><option>Anonymous</option><option>System</option></select></label>
     <label>Result<select name="result" [(ngModel)]="resultFilter"><option value="">All results</option><option>Success</option><option>Failed</option><option>Denied</option><option>Started</option></select></label>
     <label>From<input name="fromDate" type="date" [(ngModel)]="fromDate"></label>
     <label>To<input name="toDate" type="date" [(ngModel)]="toDate"></label>
