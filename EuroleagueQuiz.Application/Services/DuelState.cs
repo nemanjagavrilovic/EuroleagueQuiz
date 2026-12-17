@@ -1,4 +1,4 @@
-using EuroleagueQuiz.Application.DTOs;
+﻿using EuroleagueQuiz.Application.DTOs;
 namespace EuroleagueQuiz.Application.Services;
 public sealed class DuelState
 {
@@ -23,6 +23,11 @@ public sealed class DuelMatchState
     public double RemainingSeconds { get; set; } = 30; public bool Started { get; set; }
     public Guid? WinnerId { get; set; }
     public string? Outcome { get; set; }
+    public Guid? DrawOfferId { get; set; }
+    public Guid? DrawOfferedBy { get; set; }
+    public Guid? DrawDeclinedBy { get; set; }
+    public Dictionary<Guid, long> LastDrawOfferTurns { get; set; } = [];
+    public Dictionary<Guid, Guid> LastDrawOfferIds { get; set; } = [];
     public List<DuelMove> Moves { get; set; } = [];
 }
 public sealed record DuelMove(long Turn, Guid ActorId, int Cell, long? PlayerId, string Result, DateTime AtUtc);
@@ -33,8 +38,27 @@ public static class DuelRules
     public static bool Terminal(DuelState s) => s.Phase is "Finished" or "Interrupted" or "Expired";
     public static void Finish(DuelState s, string outcome, Guid? winner)
     {
-        s.Phase = outcome == "Interrupted" ? "Interrupted" : "Finished"; s.Match!.WinnerId = winner; s.Match.Outcome = outcome; s.Match.DeadlineUtc = null;
+        s.Phase = outcome == "Interrupted" ? "Interrupted" : "Finished"; s.Match!.WinnerId = winner; s.Match.Outcome = outcome; s.Match.DeadlineUtc = null; s.Match.DrawOfferId = null; s.Match.DrawOfferedBy = null;
     }
+    public static bool CanOfferDraw(DuelState s, Guid actor) => s.Phase == "Playing" && s.Match is { } m &&
+        (actor == m.X || actor == m.O) && m.DrawOfferId is null && m.LastDrawOfferTurns.GetValueOrDefault(actor) != m.Turn;
+    public static void OfferDraw(DuelState s, Guid actor, Guid offerId, long turn)
+    {
+        if (!CanOfferDraw(s, actor) || s.Match!.Turn != turn || offerId == Guid.Empty)
+            throw new ArgumentException("A draw offer is not available for this turn.");
+        var m = s.Match; m.DrawOfferId = offerId; m.DrawOfferedBy = actor; m.DrawDeclinedBy = null;
+        m.LastDrawOfferTurns[actor] = turn; m.LastDrawOfferIds[actor] = offerId;
+    }
+    public static void RespondToDraw(DuelState s, Guid actor, Guid? offerId, bool accept)
+    {
+        var m = s.Match;
+        if (s.Phase != "Playing" || m is null || (actor != m.X && actor != m.O) || m.DrawOfferedBy == actor ||
+            m.DrawOfferId is null || offerId != m.DrawOfferId)
+            throw new ArgumentException("This draw offer is no longer available.");
+        if (accept) Finish(s, "Draw", null);
+        else { m.DrawOfferId = null; m.DrawOfferedBy = null; m.DrawDeclinedBy = actor; }
+    }
+
     public static void Advance(DuelState s, DateTime now)
     {
         var m = s.Match!; m.Active = m.Active == m.X ? m.O : m.X; m.Turn++; m.RemainingSeconds = 30; m.DeadlineUtc = now.AddSeconds(30);

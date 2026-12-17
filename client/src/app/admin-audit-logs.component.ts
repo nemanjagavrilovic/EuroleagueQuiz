@@ -1,4 +1,4 @@
-﻿import { AdminCommunityReportComponent } from './admin-report/admin-community-report.component';
+import { AdminCommunityReportComponent } from './admin-report/admin-community-report.component';
 import { ChangeDetectionStrategy, Component, inject, OnDestroy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -30,7 +30,7 @@ export class AdminAuditLogsComponent implements OnDestroy {
   private todayRequest?: Subscription;
   private request?: Subscription;
   readonly actions = [
-    ...['Created', 'JoinRequested', 'OpponentApproved', 'Ready', 'Answered', 'Surrendered', 'RematchRequested', 'RematchDeclined', 'RematchStarted', 'Started', 'Paused', 'Resumed', 'TurnTimedOut', 'Finished'].map(action=>`Duel.${action}`),
+    ...['Created', 'JoinRequested', 'OpponentApproved', 'Ready', 'Answered', 'Surrendered', 'RematchRequested', 'RematchDeclined', 'RematchStarted', 'DrawOffered', 'DrawAccepted', 'DrawDeclined', 'Started', 'Paused', 'Resumed', 'TurnTimedOut', 'Finished'].map(action=>`Duel.${action}`),
     'League.Created', 'League.AdminDeleted', 'League.OwnershipTransferred', 'League.Renamed', 'League.Deleted', 'League.Joined', 'League.Left', 'League.AccessCodeRotated', 'League.GamesUpdated', 'League.MemberRemoved',
     'User.Registered', 'User.ProfileUpdated',
     'Auth.LoginSucceeded', 'Auth.LoginFailed', 'Auth.Logout', 'Auth.GoogleLoginSucceeded',

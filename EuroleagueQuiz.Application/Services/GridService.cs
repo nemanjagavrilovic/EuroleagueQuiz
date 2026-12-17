@@ -1,4 +1,4 @@
-﻿using EuroleagueQuiz.Application.DTOs;
+using EuroleagueQuiz.Application.DTOs;
 using EuroleagueQuiz.Application.Interfaces;
 using EuroleagueQuiz.Domain.Entities;
 using EuroleagueQuiz.Domain.Repositories;
@@ -29,16 +29,13 @@ public sealed class GridService : IGridService
         => await CreateCoreAsync(cancellationToken, difficulty, excludedGrids, 1);
 
     public Task<GridDefinitionDto> CreateDuelGridAsync(CancellationToken ct, GridDifficulty difficulty,
-        IReadOnlyCollection<GridDefinitionDto> excluded) => CreateCoreAsync(ct, difficulty, excluded, 2);
+        IReadOnlyCollection<GridDefinitionDto> excluded) => CreateCoreAsync(ct, difficulty, excluded, 2, previous: excluded.LastOrDefault());
 
     public async Task<DuelBoardDefinition> CreateDuelBoardAsync(CancellationToken ct, GridDifficulty difficulty,
         IReadOnlyCollection<GridDefinitionDto> excluded)
     {
         var catalog = await GetCatalogAsync(ct);
-        var previous = excluded.LastOrDefault();
-        var grid = previous is null
-            ? await CreateCoreAsync(ct, difficulty, excluded, 2, catalog)
-            : CreateRematchGrid(catalog, difficulty, previous, excluded, ct);
+        var grid = await CreateCoreAsync(ct, difficulty, excluded, 2, catalog, excluded.LastOrDefault());
         // The same immutable catalog supplies both layout and answers. No nine
         // intersection queries, and no changes to the board during an import.
         var answers = grid.RowTeams.SelectMany(row => grid.ColumnTeams.Select(column =>
@@ -47,7 +44,7 @@ public sealed class GridService : IGridService
     }
 
     private async Task<GridDefinitionDto> CreateCoreAsync(CancellationToken cancellationToken, GridDifficulty difficulty,
-        IReadOnlyCollection<GridDefinitionDto>? excludedGrids, int minimumAnswers, GridCatalog? source = null)
+        IReadOnlyCollection<GridDefinitionDto>? excludedGrids, int minimumAnswers, GridCatalog? source = null, GridDefinitionDto? previous = null)
     {
         var catalog = source ?? await GetCatalogAsync(cancellationToken);
         if (catalog.Teams.Count < 6)
@@ -55,15 +52,26 @@ public sealed class GridService : IGridService
 
         var excluded = excludedGrids?.Select(grid => LayoutKey(
             grid.RowTeams.Select(team => team.Id), grid.ColumnTeams.Select(team => team.Id))).ToHashSet() ?? [];
+        var previousClubs = previous?.RowTeams.Concat(previous.ColumnTeams).Select(t => t.Id).ToHashSet();
         GridCandidate? best = null;
         if (difficulty == GridDifficulty.Normal)
         {
             var establishedClubs = catalog.Teams.Where(team => catalog.ClubProfiles[team.Id].IsFamiliar).ToArray();
             if (establishedClubs.Length >= 6 && establishedClubs.Length < catalog.Teams.Count)
-                best = FindGrid(catalog, establishedClubs, difficulty, excluded, cancellationToken, minimumAnswers);
+            {
+                best = FindGrid(catalog, establishedClubs, difficulty, excluded, cancellationToken, minimumAnswers, previousClubs);
+                if (best is null && previous is not null && excluded.Count > 1)
+                {
+                    var latest = new HashSet<string> { LayoutKey(previous.RowTeams.Select(t => t.Id), previous.ColumnTeams.Select(t => t.Id)) };
+                    best = FindGrid(catalog, establishedClubs, difficulty, latest, cancellationToken, minimumAnswers, previousClubs);
+                }
+            }
         }
-        best ??= FindGrid(catalog, catalog.Teams, difficulty, excluded, cancellationToken, minimumAnswers);
+        best ??= FindGrid(catalog, catalog.Teams, difficulty, excluded, cancellationToken, minimumAnswers, previousClubs);
 
+        // Prefer repeating an older layout to relaxing the selected difficulty.
+        if (best is null && previous is not null && excluded.Count > 1)
+            return await CreateCoreAsync(cancellationToken, difficulty, [previous], minimumAnswers, catalog, previous);
         if (best is null)
             throw new InvalidOperationException("Could not create a complete grid for this difficulty. Import more player and club data first.");
 
@@ -74,10 +82,14 @@ public sealed class GridService : IGridService
     }
 
     private static GridCandidate? FindGrid(GridCatalog catalog, IReadOnlyList<Team> teams,
-        GridDifficulty difficulty, HashSet<string> excluded, CancellationToken cancellationToken, int minimumAnswers)
+        GridDifficulty difficulty, HashSet<string> excluded, CancellationToken cancellationToken, int minimumAnswers, HashSet<long>? previousClubs = null)
     {
         var random = Random.Shared;
-        GridCandidate? best = null;
+        // Seed a rematch with another arrangement of the eligible previous clubs,
+        // so club diversity can never displace a stronger difficulty baseline.
+        var oldTeams = previousClubs is null ? [] : teams.Where(t => previousClubs.Contains(t.Id)).ToArray();
+        GridCandidate? best = oldTeams.Length >= 6
+            ? FindGrid(catalog, oldTeams, difficulty, excluded, cancellationToken, minimumAnswers) : null;
         var rowPool = teams.ToArray();
         var columnPool = new List<Team>(teams.Count);
         var counts = new int[9];
@@ -129,75 +141,14 @@ public sealed class GridService : IGridService
                 unfamiliarClubs = profiles.Count(x => !x.IsFamiliar);
                 score -= profiles.Average(x => x.Visibility) * 0.25;
             }
+            var replacements = previousClubs is null ? 0 : rows.Concat(columns).Count(t => !previousClubs.Contains(t.Id));
             if (best is null || unfamiliarClubs < best.UnfamiliarClubs ||
-                (unfamiliarClubs == best.UnfamiliarClubs && score < best.Score))
-                best = new GridCandidate(rows, columns, score, unfamiliarClubs);
+                (unfamiliarClubs == best.UnfamiliarClubs && (score < best.Score ||
+                    (Math.Abs(score - best.Score) < 0.000001 && replacements > best.Replacements))))
+                best = new GridCandidate(rows, columns, score, unfamiliarClubs, replacements);
         }
 
         return best;
-    }
-
-    private static GridDefinitionDto CreateRematchGrid(GridCatalog catalog, GridDifficulty difficulty,
-        GridDefinitionDto previous, IReadOnlyCollection<GridDefinitionDto> history, CancellationToken ct)
-    {
-        var previousClubs = previous.RowTeams.Concat(previous.ColumnTeams).Select(t => t.Id).ToHashSet();
-        var excluded = history.Select(g => LayoutKey(g.RowTeams.Select(t => t.Id),
-            g.ColumnTeams.Select(t => t.Id))).ToHashSet();
-        var teams = catalog.Teams.ToArray();
-        Random.Shared.Shuffle(teams);
-        var newClubCount = teams.Count(t => !previousClubs.Contains(t.Id));
-        // Exhaust every more-diverse tier before falling back. Unlike random sampling,
-        // this cannot miss a valid six-new-club board and silently reuse old clubs.
-        for (var target = Math.Min(6, newClubCount); target >= 0; target--)
-        {
-            GridCandidate? best = null;
-            var evaluated = 0;
-            for (var a = 0; a < teams.Length - 2; a++)
-                for (var b = a + 1; b < teams.Length - 1; b++)
-                    for (var c = b + 1; c < teams.Length; c++)
-                    {
-                        ct.ThrowIfCancellationRequested();
-                        Team[] rows = [teams[a], teams[b], teams[c]];
-                        var newRows = rows.Count(t => !previousClubs.Contains(t.Id));
-                        if (newRows > target || newRows + 3 < target) continue;
-                        var columns = teams.Where(t => rows.All(r => r.Id != t.Id &&
-                            catalog.Pairs.GetValueOrDefault(ClubPair(r.Id, t.Id)).PlayerCount >= 2))
-                            .OrderBy(t => previousClubs.Contains(t.Id)).ToArray();
-                        if (columns.Length < 3 || newRows + columns.Count(t => !previousClubs.Contains(t.Id)) < target)
-                            continue;
-                        for (var x = 0; x < columns.Length - 2; x++)
-                            for (var y = x + 1; y < columns.Length - 1; y++)
-                                for (var z = y + 1; z < columns.Length; z++)
-                                {
-                                    ct.ThrowIfCancellationRequested();
-                                    Team[] selected = [columns[x], columns[y], columns[z]];
-                                    if (newRows + selected.Count(t => !previousClubs.Contains(t.Id)) != target ||
-                                        excluded.Contains(LayoutKey(rows.Select(t => t.Id), selected.Select(t => t.Id))))
-                                        continue;
-                                    var pairs = rows.SelectMany(r => selected.Select(t => catalog.Pairs[ClubPair(r.Id, t.Id)])).ToArray();
-                                    var score = Score(difficulty, pairs.Select(p => p.PlayerCount).ToArray(),
-                                        pairs.Select(p => (double)p.BestVisibility).ToArray());
-                                    var profiles = rows.Concat(selected).Select(t => catalog.ClubProfiles[t.Id]).ToArray();
-                                    var unfamiliar = difficulty == GridDifficulty.Normal ? profiles.Count(p => !p.IsFamiliar) : 0;
-                                    if (difficulty == GridDifficulty.Normal) score -= profiles.Average(p => p.Visibility) * 0.25;
-                                    if (best is null || unfamiliar < best.UnfamiliarClubs ||
-                                        (unfamiliar == best.UnfamiliarClubs && score < best.Score))
-                                        best = new(rows, selected, score, unfamiliar);
-                                    // Diversity is proven by the tier. Bound scoring work within that tier;
-                                    // use the existing difficulty/familiarity criteria to select its board.
-                                    if (++evaluated >= 128) return Result(best, difficulty);
-                                }
-                    }
-            if (best is not null) return Result(best, difficulty);
-        }
-        throw new InvalidOperationException("Could not create a new valid rematch board.");
-
-        static GridDefinitionDto Result(GridCandidate candidate, GridDifficulty level)
-        {
-            var rows = candidate.Rows.ToArray(); var columns = candidate.Columns.ToArray();
-            Random.Shared.Shuffle(rows); Random.Shared.Shuffle(columns);
-            return new(rows.Select(TeamDto.FromEntity).ToList(), columns.Select(TeamDto.FromEntity).ToList(), level.ToString());
-        }
     }
 
     private static (long, long) ClubPair(long first, long second) => first < second ? (first, second) : (second, first);
@@ -333,7 +284,7 @@ public sealed class GridService : IGridService
         };
     }
 
-    private sealed record GridCandidate(IReadOnlyList<Team> Rows, IReadOnlyList<Team> Columns, double Score, int UnfamiliarClubs);
+    private sealed record GridCandidate(IReadOnlyList<Team> Rows, IReadOnlyList<Team> Columns, double Score, int UnfamiliarClubs, int Replacements = 0);
     private readonly record struct ClubProfile(int Seasons, int RecentSeasons)
     {
         public bool IsFamiliar => Seasons >= 5 || RecentSeasons >= 2;

@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using EuroleagueQuiz.Application.DTOs;
 using EuroleagueQuiz.Application.Services;
 using EuroleagueQuiz.Domain.Entities;
@@ -14,7 +14,7 @@ public sealed class DuelRematchGenerationTests
     [InlineData(GridDifficulty.Normal)]
     [InlineData(GridDifficulty.Hard)]
     [InlineData(GridDifficulty.Legend)]
-    public async Task Replaces_all_six_clubs_and_keeps_level_and_two_distinct_answers(GridDifficulty level)
+    public async Task Replaces_all_six_when_difficulty_scores_are_equal(GridDifficulty level)
     {
         var fixture = new Fixture(12);
         var board = await fixture.Service.CreateDuelBoardAsync(default, level, [fixture.Previous]);
@@ -30,7 +30,7 @@ public sealed class DuelRematchGenerationTests
     [InlineData(3)]
     [InlineData(4)]
     [InlineData(5)]
-    public async Task Falls_back_to_the_maximum_available_replacements(int available)
+    public async Task Uses_the_maximum_available_replacements_when_difficulty_scores_are_equal(int available)
     {
         var fixture = new Fixture(6 + available);
         var board = await fixture.Service.CreateDuelBoardAsync(default, GridDifficulty.Normal, [fixture.Previous]);
@@ -69,6 +69,25 @@ public sealed class DuelRematchGenerationTests
             cancellation.Token, GridDifficulty.Normal, [fixture.Previous]));
     }
 
+    [Fact]
+    public async Task Normal_solo_first_duel_and_rematch_use_the_same_familiar_club_pool()
+    {
+        var f = new Fixture(12, familiarClubLimit: 6);
+        var solo = await f.Service.CreateGridAsync(default, difficulty: GridDifficulty.Normal);
+        var first = await f.Service.CreateDuelBoardAsync(default, GridDifficulty.Normal, []);
+        var rematch = await f.Service.CreateDuelBoardAsync(default, GridDifficulty.Normal, [f.Previous]);
+        Assert.Equal(0, NewClubs(solo)); Assert.Equal(0, NewClubs(first.Grid)); Assert.Equal(0, NewClubs(rematch.Grid));
+        Assert.False(SameLayout(f.Previous, rematch.Grid)); AssertValid(first); AssertValid(rematch);
+    }
+    [Fact]
+    public async Task Easy_repeats_clubs_with_many_answers_instead_of_preferring_six_harder_new_clubs()
+    {
+        var f = new Fixture(12, oldPairPlayers: 10);
+        var rematch = await f.Service.CreateDuelBoardAsync(default, GridDifficulty.Easy, [f.Previous]);
+        Assert.Equal(0, NewClubs(rematch.Grid));
+        Assert.All(rematch.Answers, answers => Assert.Equal(10, answers.Count));
+        AssertValid(rematch); Assert.False(SameLayout(f.Previous, rematch.Grid));
+    }
     private static int NewClubs(GridDefinitionDto grid) => grid.RowTeams.Concat(grid.ColumnTeams).Count(t => t.Id > 6);
     private static bool SameLayout(GridDefinitionDto a, GridDefinitionDto b)
     {
@@ -89,7 +108,7 @@ public sealed class DuelRematchGenerationTests
         public GridDefinitionDto Previous { get; }
         public GridService Service { get; }
         private readonly GridCatalogData data;
-        public Fixture(int clubs, int validClubLimit = int.MaxValue)
+        public Fixture(int clubs, int validClubLimit = int.MaxValue, int familiarClubLimit = 0, int oldPairPlayers = 2)
         {
             typeof(GridService).GetField("Catalog", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, null);
             Teams = Enumerable.Range(1, clubs).Select(i =>
@@ -101,11 +120,12 @@ public sealed class DuelRematchGenerationTests
             long id = 0;
             for (var a = 0; a < clubs; a++)
                 for (var b = a + 1; b < clubs; b++)
-                    for (var answer = 0; answer < (b < validClubLimit ? 2 : 1); answer++)
+                    for (var answer = 0; answer < (b < validClubLimit ? (b < 6 ? oldPairPlayers : 2) : 1); answer++)
                     {
                         players.Add(new(++id, "Player " + id, "Player", id.ToString()));
-                        memberships.Add(new(id, Teams[a].Id, 1, 2025));
-                        memberships.Add(new(id, Teams[b].Id, 1, 2025));
+                        foreach (var team in new[] { a, b })
+                            foreach (var year in team < familiarClubLimit ? Enumerable.Range(2020, 6) : [2025])
+                                memberships.Add(new(id, Teams[team].Id, year, year));
                     }
             data = new(Teams, players, memberships);
             Previous = new(Teams.Take(3).Select(TeamDto.FromEntity).ToList(), Teams.Skip(3).Take(3).Select(TeamDto.FromEntity).ToList(), "Normal");

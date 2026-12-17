@@ -1,4 +1,4 @@
-﻿using System.Security.Cryptography;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using EuroleagueQuiz.Application.DTOs;
@@ -151,7 +151,7 @@ public sealed class DuelService(IDuelRepository repo, GridService grids,
                 var user = actor!.Value;
                 try
                 {
-                    if (command.Action is "answer" or "surrender" or "rematch" or "decline-rematch")
+                    if (command.Action is "answer" or "surrender" or "rematch" or "decline-rematch" or "offer-draw" or "accept-draw" or "decline-draw")
                         if (command.MatchId == null || command.MatchId != state.Match?.Id)
                             throw new ArgumentException("This action belongs to another match. Refresh the board.");
                     switch (command.Action)
@@ -195,6 +195,23 @@ public sealed class DuelService(IDuelRepository repo, GridService grids,
                             if (state.Phase is not ("Finished" or "Interrupted")) throw new ArgumentException("This request is no longer available.");
                             state.Rematch.Clear(); state.RematchDeclinedBy = user;
                             message = "Rematch request declined."; break;
+                        case "offer-draw":
+                            Member(room, user);
+                            if (!live.Connected(id, user) || room.OpponentId is null ||
+                                !live.Connected(id, user == room.HostId ? room.OpponentId.Value : room.HostId))
+                                throw new ArgumentException("Both players must be connected to offer a draw.");
+                            DuelRules.OfferDraw(state, user, command.CommandId, command.Turn);
+                            RecordDrawAudit(room, state.Match!.Id, user, "DrawOffered", command.CommandId, user);
+                            message = "Draw offer sent. The turn timer keeps running."; break;
+                        case "accept-draw":
+                        case "decline-draw":
+                            Member(room, user);
+                            if (!live.Connected(id, user)) throw new ArgumentException("Reconnect to the duel first.");
+                            var offeredBy = state.Match?.DrawOfferedBy;
+                            DuelRules.RespondToDraw(state, user, command.DrawOfferId, command.Action == "accept-draw");
+                            RecordDrawAudit(room, state.Match!.Id, user, command.Action == "accept-draw" ? "DrawAccepted" : "DrawDeclined", command.DrawOfferId!.Value, offeredBy);
+                            message = command.Action == "accept-draw" ? "Draw agreed. No winner or loser." : "Draw declined. Keep playing.";
+                            break;
                         case "answer":
                             Member(room, user);
                             if (!live.Connected(id, user)) throw new ArgumentException("Reconnect to the duel first.");
@@ -209,6 +226,7 @@ public sealed class DuelService(IDuelRepository repo, GridService grids,
                     }
                     changed = true; auditAction = command.Action switch
                     {
+                        "offer-draw" or "accept-draw" or "decline-draw" => null,
                         "join" => "JoinRequested",
                         "approve" => "OpponentApproved",
                         "ready" => "Ready",
@@ -257,6 +275,12 @@ public sealed class DuelService(IDuelRepository repo, GridService grids,
         if (auditAction != null) await live.AuditAsync(id, actor, auditAction, auditDetails, ct);
         return response;
     }
+    private void RecordDrawAudit(DuelRoom room, Guid matchId, Guid actor, string action, Guid offerId, Guid? offeredBy)
+    {
+        repo.Add(new AuditLog(Now, actor, "User", "Duel." + action, "Success", "DuelMatch", matchId.ToString(), null,
+            JsonSerializer.Serialize(new { roomId = room.Id, matchId, offerId, offeredBy }, Json)));
+    }
+
     private static void Member(DuelRoom room, Guid actor)
     {
         if (actor != room.HostId && actor != room.OpponentId) throw new UnauthorizedAccessException();
@@ -295,6 +319,12 @@ public sealed class DuelService(IDuelRepository repo, GridService grids,
             players, candidates, member ? m?.Grid : null, member ? m?.Cells ?? [] : [], member ? m?.Id : null, member ? m?.Active : null,
             m?.Turn ?? 0, member ? m?.DeadlineUtc : null, m?.DeadlineUtc is DateTime deadline ? Math.Max(0, (deadline - now).TotalSeconds) : m?.RemainingSeconds ?? 0,
             m?.WinnerId, m?.Outcome, message)
-        { RematchDeclinedBy = state.RematchDeclinedBy };
+        {
+            RematchDeclinedBy = state.RematchDeclinedBy,
+            DrawOfferId = member ? m?.DrawOfferId : null, DrawOfferedBy = member ? m?.DrawOfferedBy : null,
+            DrawDeclinedBy = member ? m?.DrawDeclinedBy : null, LastDrawOfferId = member ? m?.LastDrawOfferIds.GetValueOrDefault(viewer) : null,
+            CanOfferDraw = member && DuelRules.CanOfferDraw(state, viewer) && live.Connected(room.Id, viewer) &&
+                room.OpponentId.HasValue && live.Connected(room.Id, viewer == room.HostId ? room.OpponentId.Value : room.HostId)
+        };
     }
 }

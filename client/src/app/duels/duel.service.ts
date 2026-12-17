@@ -1,4 +1,4 @@
-﻿import { AuthService } from '../auth.service';
+import { AuthService } from '../auth.service';
 import { connectDuel } from './duel-live';
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
@@ -8,6 +8,7 @@ import { AuthSessionStore } from '../auth-session.store';
 import { Team } from '../data-api.service';
 export interface DuelPerson { id:string; name:string; sign:string; connected:boolean; ready:boolean; rematch:boolean; timeouts:number; recoverySeconds:number; }
 export interface DuelView {
+ drawOfferId?:string|null;drawOfferedBy?:string|null;drawDeclinedBy?:string|null;lastDrawOfferId?:string|null;canOfferDraw?:boolean;
  id:string; revision:number; difficulty:string; phase:string; serverTimeUtc:string; expiresAtUtc:string; hostId:string; opponentId:string|null;
  players:DuelPerson[]; candidates:DuelPerson[]; grid:{rowTeams:Team[];columnTeams:Team[]}|null;
  cells:{index:number;sign:string|null;playerName:string|null}[];matchId:string|null;turnUserId:string|null;turn:number;

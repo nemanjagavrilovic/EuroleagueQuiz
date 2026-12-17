@@ -1,4 +1,4 @@
-﻿import { DomSanitizer } from '@angular/platform-browser';
+import { DomSanitizer } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, NgZone, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -52,6 +52,7 @@ export class DuelComponent implements OnInit, OnDestroy {
   private request?: Subscription;
   private searchRevision = 0; private reading = false; private again = false;
   private rematchSeen: string | null = null; private rematchPrompt: string | null = null;
+  private drawSeen: string | null = null; private drawPrompt: string | null = null;
   private deadlineRefresh = '';
   now = performance.now();
   private readonly viewport = () => document.documentElement.style.setProperty('--duel-keyboard',
@@ -118,7 +119,7 @@ export class DuelComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.disposed = true;
-    if (this.rematchPrompt) this.confirm.cancel();
+    if (this.rematchPrompt || this.drawPrompt) this.confirm.cancel();
     this.stop?.(); clearInterval(this.poll); clearInterval(this.clock);
     clearTimeout(this.debounce); clearTimeout(this.copyTimer); this.request?.unsubscribe();
     visualViewport?.removeEventListener('resize', this.viewport);
@@ -173,7 +174,7 @@ export class DuelComponent implements OnInit, OnDestroy {
   private startLive(): void {
     if (this.stop || this.disposed) return;
     this.stop = this.api.connect(this.id, () => void this.refresh(), value => {
-      this.connected = value; this.update();
+      this.connected = value; this.checkDraw(); this.update();
     });
   }
 
@@ -208,6 +209,7 @@ export class DuelComponent implements OnInit, OnDestroy {
     this.room = r; this.now = performance.now();
     this.countdown.accept(r, freshClock, sentAt, this.now);
     if (r.message) this.message = r.message;
+    else if (old?.turn !== r.turn || old?.matchId !== r.matchId || old?.phase !== r.phase || old?.drawOfferId !== r.drawOfferId) this.message = '';
     if (old?.turn !== r.turn || old?.matchId !== r.matchId || r.phase !== 'Playing') {
       this.selectedCell = -1; this.clearSearch();
     }
@@ -224,7 +226,7 @@ export class DuelComponent implements OnInit, OnDestroy {
         });
       }
     } else { this.invite = ''; this.qr = ''; }
-    this.checkRematch();
+    this.checkDraw(); this.checkRematch();
     this.update();
   }
 
@@ -235,6 +237,9 @@ export class DuelComponent implements OnInit, OnDestroy {
       case 'answer': return r.matchId !== pending['matchId'] || r.turn > Number(pending['turn']) || this.terminal;
       case 'ready': return !!me?.ready || r.phase !== 'Lobby';
       case 'rematch': return !!me?.rematch || r.matchId !== pending['matchId'] || !this.terminal;
+      case 'offer-draw': return r.matchId !== pending['matchId'] || r.lastDrawOfferId === pending['commandId'];
+      case 'accept-draw': return this.terminal || r.matchId !== pending['matchId'];
+      case 'decline-draw': return r.matchId !== pending['matchId'] || r.drawOfferId !== pending['drawOfferId'];
       case 'surrender': return this.terminal || r.matchId !== pending['matchId'];
       case 'approve': return r.opponentId === pending['candidateId'];
       default: return false;
@@ -268,8 +273,34 @@ export class DuelComponent implements OnInit, OnDestroy {
         this.fail(e);
       }
     } finally {
-      this.busy = false; this.action = ''; this.initialLoading = false; this.checkRematch(); this.update();
+      this.busy = false; this.action = ''; this.initialLoading = false; this.checkDraw(); this.checkRematch(); this.update();
     }
+  }
+
+  reviewDraw(): void { this.drawSeen = null; this.checkDraw(); }
+  private checkDraw(): void {
+    const r = this.room;
+    const key = r?.matchId && r.drawOfferId ? `${r.matchId}:${r.drawOfferId}` : null;
+    const incoming = !!key && r?.phase === 'Playing' && this.connected && this.member && r.drawOfferedBy !== this.me;
+    if (!incoming || this.drawPrompt && this.drawPrompt !== key) {
+      this.drawSeen = null;
+      if (this.drawPrompt) { this.drawPrompt = null; this.confirm.cancel(); }
+      if (!incoming) return;
+    }
+    if (this.busy || this.drawSeen === key || this.drawPrompt === key) return;
+    if (this.rematchPrompt) { this.rematchPrompt = null; this.confirm.cancel(); }
+    this.drawSeen = key; this.drawPrompt = key;
+    const matchId = r!.matchId, offerId = r!.drawOfferId;
+    void this.confirm.confirm({
+      title: 'Draw offer',
+      message: `${this.opponent?.name ?? 'Your opponent'} offers a draw. Accept to end this match without a winner. The turn timer keeps running.`,
+      confirmLabel: 'Accept draw', cancelLabel: 'Decline'
+    }).then(async accepted => {
+      if (this.disposed || this.drawPrompt !== key) return;
+      this.drawPrompt = null;
+      if (this.room?.matchId !== matchId || this.room?.drawOfferId !== offerId || this.room?.phase !== 'Playing' || !this.connected) return;
+      await this.respondToDraw(accepted);
+    });
   }
 
   private checkRematch(): void {
@@ -336,6 +367,10 @@ export class DuelComponent implements OnInit, OnDestroy {
   private clearSearch(): void {
     this.search = ''; this.suggestions = []; this.active = -1; this.searchLoading = false; ++this.searchRevision;
     clearTimeout(this.debounce); this.request?.unsubscribe();
+  }
+  async respondToDraw(accept: boolean): Promise<void> {
+    if (!this.connected || this.room?.phase !== 'Playing' || !this.room.drawOfferId || this.room.drawOfferedBy === this.me) return;
+    await this.send(accept ? 'accept-draw' : 'decline-draw', { drawOfferId: this.room.drawOfferId });
   }
   async surrender(): Promise<void> {
     if (await this.confirm.confirm({ title: 'Surrender this duel?', message: 'Your opponent wins this match. Your daily points are unaffected.', confirmLabel: 'Surrender', tone: 'danger' }))

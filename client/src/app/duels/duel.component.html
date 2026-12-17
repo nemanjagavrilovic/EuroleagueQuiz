@@ -1,4 +1,4 @@
-﻿<main class="duel-page" [class.in-match]="!!room?.grid" [attr.aria-busy]="showLoader">
+<main class="duel-page" [class.in-match]="!!room?.grid" [attr.aria-busy]="showLoader">
   <app-basketball-loader *ngIf="showLoader" [overlay]="true" [message]="loadingMessage"></app-basketball-loader>
   <div class="page-top"><a routerLink="/">← All games</a><a *ngIf="room" class="native-link" [href]="nativeLink">Open in app</a></div>
   <header><div><p class="eyebrow">LIVE · ONE VS ONE</p><h1>Grid Duel</h1></div><p *ngIf="!room?.grid">Two basketball minds. One board. Three in a row to win.</p></header>
@@ -37,6 +37,11 @@
     </div>
     <div class="players"><div *ngFor="let p of r.players; trackBy: trackPerson" [class.active]="r.turnUserId===p.id&&r.phase==='Playing'"><b><span class="sign">{{p.sign||'•'}}</span>{{p.name}}</b><span class="player-status">{{p.id===me?'You · ':''}}{{p.connected?'Online':'Offline'}}<ng-container *ngIf="r.phase==='Lobby'"> · {{p.ready?'Ready':'Not ready'}}</ng-container></span><small *ngIf="r.phase==='Paused'">{{p.recoverySeconds|number:'1.0-0'}}s recovery left</small></div></div>
 
+    <section *ngIf="r.drawOfferId&&!terminal" class="draw-offer" role="status" aria-live="polite">
+      <div><strong>{{r.drawOfferedBy===me?'Draw offer sent':opponent?.name+' offers a draw'}}</strong><span>{{r.phase==='Paused'?'Reconnect to respond.':r.drawOfferedBy===me?'Waiting for your opponent. Timer keeps running.':'Agree to end without a winner. Timer keeps running.'}}</span></div>
+      <button type="button" *ngIf="r.drawOfferedBy!==me" (click)="reviewDraw()" [disabled]="busy||!connected||r.phase!=='Playing'">Review draw offer</button>
+    </section>
+    <p *ngIf="r.phase==='Playing'&&!r.drawOfferId&&r.drawDeclinedBy&&r.drawDeclinedBy!==me" class="muted" role="status">Your opponent declined the draw.</p>
     <section *ngIf="r.phase==='Lobby'" class="duel-card lobby">
       <h2>{{r.opponentId?'Ready to play?':r.hostId===me?'Invite your opponent':'Waiting for approval'}}</h2>
       <div *ngIf="r.hostId===me&&r.candidates.length" class="arrival-notice" aria-live="polite"><p class="eyebrow">YOUR OPPONENT IS HERE</p><h3>Ready for a challenge?</h3><div *ngFor="let p of r.candidates;trackBy:trackPerson" class="candidate"><div><strong>{{p.name}}</strong><span>Joined your invitation · waiting for approval</span></div><button class="primary" type="button" (click)="send('approve',{candidateId:p.id})" [disabled]="busy">Approve opponent</button></div></div>
@@ -62,7 +67,7 @@
       <aside class="duel-card search-panel" *ngIf="!terminal"><h2>{{selectedCell<0?'Choose a cell first':'Find the connection'}}</h2><div class="search-box"><label for="duel-search">Search players <span *ngIf="selectedPair" class="selected-context">{{selectedPair}}</span></label><input id="duel-search" [(ngModel)]="search" (ngModelChange)="searchChanged()" (keydown)="key($event)" [disabled]="!mine||selectedCell<0||busy" role="combobox" autocomplete="off" aria-autocomplete="list" aria-controls="duel-suggestions" [attr.aria-busy]="searchLoading" [attr.aria-expanded]="suggestions.length>0" [attr.aria-activedescendant]="active>=0?'duel-option-'+active:null" placeholder="First or last name…">
         <p *ngIf="searchLoading" class="search-status" role="status">Searching…</p>
         <div id="duel-suggestions" class="suggestions" role="listbox"><button *ngFor="let p of suggestions;let i=index" [id]="'duel-option-'+i" type="button" role="option" [attr.aria-selected]="active===i" [class.highlight]="active===i" (pointerdown)="$event.preventDefault()" (click)="answer(p)">{{p.displayName}}</button></div></div>
-        <p class="muted">Choose a player to submit for your selected cell. One answer claims one square.</p><p class="submitting" *ngIf="busy&&action==='answer'" role="status">Checking your answer…</p><button class="danger" type="button" (click)="surrender()" [disabled]="busy">Surrender</button>
+        <p class="muted">Choose a player to submit for your selected cell. One answer claims one square.</p><p class="submitting" *ngIf="busy&&action==='answer'" role="status">Checking your answer…</p><div class="match-actions"><button type="button" (click)="send('offer-draw',{turn:r.turn})" [disabled]="busy||!connected||!r.canOfferDraw">Offer draw</button><button class="danger" type="button" (click)="surrender()" [disabled]="busy||!connected">Surrender</button></div>
       </aside>
     </section>
   </ng-container>

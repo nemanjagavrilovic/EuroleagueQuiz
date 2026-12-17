@@ -1,4 +1,4 @@
-﻿# Live Grid Duel
+# Live Grid Duel
 
 Grid Duel is a separate, authenticated 1v1 mode at `/duels`. It uses the existing accounts and basketball data. It does not write daily attempts, ranked scores, global leaderboards or private-league points.
 
@@ -108,7 +108,7 @@ The `RegisterClientLocalizationsError` observed with `chrome-extension://gomekmi
 
 ## Rematch club diversity
 
-A rematch compares against the immediately preceding board and first searches for six new clubs, then five, down to zero if necessary. Each more-diverse tier is exhausted before falling back; all nine intersections must contain at least two distinct players. The last ten layouts remain excluded (including axis swaps and row/column reordering). Within the best feasible tier, up to 128 candidates are scored using the existing difficulty and Normal familiarity criteria. This runs against the existing immutable catalog and uses no per-cell database queries. Both Angular and Flutter receive the resulting board from the same API. No migration is required. Duel autocomplete remains at 250 ms in both clients.
+First matches and rematches use the same shared generator, club familiarity pools and difficulty scoring as ranked/practice, with a stricter minimum of two distinct players in every cell. Difficulty/familiarity take priority; the number of clubs replaced from the immediately previous board breaks equal-score ties. Reusing clubs is allowed when it gives a better difficulty match. The previous eligible six-club pool provides a scored baseline, so six new clubs cannot override a better matching board. Recent layouts (axis swaps included) are excluded; if history prevents a valid familiar board, older exclusions can be relaxed before expanding to less familiar clubs. Generation uses the existing immutable catalog and no per-cell database queries.
 
 
 ## Duel search verification and layout
@@ -136,3 +136,12 @@ The web duel landing page places compact setup and match history side by side on
 ## Admin duel start statistics
 
 Admin Audit logs includes Live Grid Duel cards for match starts, rematch starts, invitations and current UTC-day starts. The admin-only `/api/admin/audit-logs/duel-activity` endpoint accepts the existing date filters; other audit filters do not change its totals. A match starts only when the countdown changes to Playing, not when its invitation or board is created. `Duel.Started` is saved as a `DuelMatch` event in the same transaction as room state, independently of simultaneous presence/answer events. Its entity ID is the unique match ID; rematches have new IDs and also emit `Duel.RematchStarted`. Details include room/match IDs, both account IDs, difficulty and rematch flag; no invite token or IP is stored. `Duel.Created` is now transactional and emitted once per new room. The report deduplicates IDs using the first event before applying dates. Legacy room-only Started events cannot identify every match/rematch and are excluded from reliable start totals; earlier invitation events can still contribute once per room. No historical starts are guessed or backfilled. Uses the existing AuditLogs table: no migrations required or applied.
+
+
+## Agreed draws
+
+Either connected participant can offer a draw during Playing, at most once per player per turn and with one pending offer per match. The opponent immediately sees the shared confirmation popup with Accept draw / Decline in Angular and Flutter. The popup opens once per offer and closes without sending a response when the offer, match, connection or phase becomes stale; the inline notice can reopen it. The timer keeps running, answers remain available, and neither offering nor declining resets the deadline or turn. A paused match must reconnect before responding. Acceptance records the existing Draw outcome with no winner in duel history; solo, league and global points are unchanged. Finishing/interruption clears pending offers, and rematches start clean. Commands require the current match ID; responses also require the exact offer ID. Durable command receipts and last-offer IDs prevent duplicate effects and stale retries. DrawOffered, DrawAccepted and DrawDeclined are transactional audit events available in admin filters. Uses room JSON and existing results/audit tables; no migration required.
+
+Validation for difficulty alignment and agreed draws: 409 Release .NET tests passed; Angular production build and all 22 real-Angular fixture browser scenarios passed (including mobile board/dock fit and draw accept/decline). Flutter: 70 full-suite tests passed, followed by 17 focused duel tests after final text/message cleanup; analyzer reports no issues. The browser fixture uses no real API/database; no production deployment or migration was performed. Existing Angular initial-bundle and qrcode CommonJS warnings remain.
+
+Draw popup update: production Angular build and all 23 real-Angular browser scenarios passed, including countdown progress while the popup remains open, accept/decline and stale-request cleanup. Flutter analyzer is clean; all 18 focused duel popup/responsiveness tests passed. Backend rules and schema were unchanged; no migration was needed or run.

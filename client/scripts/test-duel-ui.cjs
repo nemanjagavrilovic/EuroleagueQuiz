@@ -1,4 +1,4 @@
-﻿// Browser regression against the built Angular portal and an isolated API fixture.
+// Browser regression against the built Angular portal and an isolated API fixture.
 // Usage: PLAYWRIGHT_MODULE=/path/to/playwright node scripts/test-duel-ui.cjs
 // No real API, database, user account or production endpoint is contacted.
 const assert=require('node:assert/strict');const http=require('node:http');const fs=require('node:fs');const path=require('node:path');
@@ -12,7 +12,7 @@ let room,delayGet=false,loseAnswer=false,retryFailure=false;const commands=[];co
 const sockets=new Set();
 const notify=()=>{for(const s of sockets)if(s.readyState===1)s.send(JSON.stringify({type:1,target:'Changed',arguments:[room.id]})+'\x1e');};
 function view(){const now=Date.now();return {...room,serverTimeUtc:new Date(now).toISOString(),remainingSeconds:room.deadlineUtc?Math.max(0,(Date.parse(room.deadlineUtc)-now)/1000):room.remainingSeconds};}
-function board(){room.matchId=require('node:crypto').randomUUID();room.grid=grid;room.cells=Array.from({length:9},(_,index)=>({index,sign:null,playerName:null}));room.phase='Countdown';room.turn=1;room.turnUserId=host;room.deadlineUtc=new Date(Date.now()+1200).toISOString();room.players[0].ready=false;room.players[1].ready=false;room.players.forEach(p=>p.rematch=false);room.revision++;}
+function board(){room.drawOfferId=null;room.drawOfferedBy=null;room.drawDeclinedBy=null;room.lastDrawOfferId=null;room.canOfferDraw=true;room.outcome=null;room.winnerId=null;room.matchId=require('node:crypto').randomUUID();room.grid=grid;room.cells=Array.from({length:9},(_,index)=>({index,sign:null,playerName:null}));room.phase='Countdown';room.turn=1;room.turnUserId=host;room.deadlineUtc=new Date(Date.now()+1200).toISOString();room.players[0].ready=false;room.players[1].ready=false;room.players.forEach(p=>p.rematch=false);room.revision++;}
 function json(res,value,status=200){res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify(value));}
 const jwt='e30.'+Buffer.from(JSON.stringify({exp:Math.floor(Date.now()/1000)+3600,sub:host})).toString('base64url')+'.fixture';
 const server=http.createServer(async(req,res)=>{
@@ -46,6 +46,8 @@ const server=http.createServer(async(req,res)=>{
    room.cells[body.cell]={index:body.cell,sign:'X',playerName:'Alex Player'};room.turn++;room.turnUserId=guest;room.deadlineUtc=new Date(Date.now()+30000).toISOString();room.revision++;notify();
    if(loseAnswer){loseAnswer=false;return setTimeout(()=>json(res,{message:'Response lost after commit.'},503),500);}return json(res,view());
   }
+  if(body.action==='offer-draw'){room.drawOfferId=body.commandId;room.lastDrawOfferId=body.commandId;room.drawOfferedBy=host;room.canOfferDraw=false;room.revision++;notify();return json(res,view());}
+  if(body.action==='decline-draw'||body.action==='accept-draw'){room.drawOfferId=null;room.drawOfferedBy=null;if(body.action==='accept-draw'){room.phase='Finished';room.outcome='Draw';room.winnerId=null;room.deadlineUtc=null;}else{room.drawDeclinedBy=host;}room.revision++;notify();return json(res,view());}
   if(body.action==='decline-rematch'){room.players.forEach(p=>p.rematch=false);room.rematchDeclinedBy=host;room.revision++;notify();return json(res,view());}
   if(body.action==='rematch')return setTimeout(()=>{board();room.players[0].sign='O';room.players[1].sign='X';notify();json(res,view());},900);
   return json(res,view());
@@ -170,6 +172,36 @@ const tick=setInterval(()=>{if(room?.phase==='Countdown'&&Date.parse(room.deadli
   await check('incoming rematch opens a focused modal and may be declined',async()=>{room.players[1].rematch=true;room.revision++;notify();await page.getByRole('alertdialog').waitFor();assert.match(await page.getByRole('alertdialog').innerText(),/Jamie Demo wants a rematch/);notify();notify();assert.equal(await page.getByRole('alertdialog').count(),1);const declined=page.waitForResponse(r=>r.url().endsWith('/commands')&&r.request().postDataJSON()?.action==='decline-rematch');await page.getByRole('button',{name:'Not now',exact:true}).click();await declined;await page.waitForFunction(()=>!document.querySelector('[role=alertdialog]'));assert.equal(commands.at(-1).action,'decline-rematch');});
   await check('a new rematch request can be accepted through the modal',async()=>{await new Promise(r=>setTimeout(r,300));room.players[1].rematch=true;room.revision++;notify();await page.getByRole('alertdialog').waitFor();const oldMatch=room.matchId;await page.getByRole('alertdialog').getByRole('button',{name:'Accept rematch',exact:true}).click();await wait('.turn','Your turn');assert.notEqual(room.matchId,oldMatch);assert.equal(room.players[0].sign,'O');});
   await check('tablet and phone layouts keep search on-screen without horizontal overflow',async()=>{for(const size of [{width:768,height:694},{width:375,height:700},{width:320,height:568}]){await page.setViewportSize(size);await new Promise(r=>setTimeout(r,150));assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);const input=await page.locator('#duel-search').boundingBox();assert.ok(input.y>=0&&input.y+input.height<=size.height+1);if(size.width===375){const grid=await page.locator('.board').boundingBox();const dock=await page.locator('.search-panel').boundingBox();assert.ok(grid.y+grid.height<=dock.y+1,'grid must fit above the mobile search dock');if(process.env.DUEL_SCREENSHOT_DIR)await page.screenshot({path:path.join(process.env.DUEL_SCREENSHOT_DIR,'duel-mobile.png'),fullPage:false});}}});
+  await check('draw offer is visible to sender and does not stop the clock',async()=>{
+   room.canOfferDraw=true;room.deadlineUtc=new Date(Date.now()+30000).toISOString();room.revision++;notify();
+   const offer=page.getByRole('button',{name:'Offer draw',exact:true});await offer.waitFor();await page.waitForFunction(()=>!Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Offer draw')?.disabled);
+   const turn=room.turn,deadline=room.deadlineUtc;await offer.click();await wait('.draw-offer','Draw offer sent');
+   assert.equal(room.turn,turn);assert.equal(room.deadlineUtc,deadline);assert.match(await page.locator('.draw-offer').innerText(),/Timer keeps running/);assert.equal(await offer.isDisabled(),true);assert.equal(await page.getByRole('alertdialog').count(),0);
+   room.drawOfferId=null;room.drawOfferedBy=null;room.drawDeclinedBy=guest;room.revision++;notify();await page.getByText('Your opponent declined the draw.',{exact:true}).waitFor();
+  });
+  await check('incoming draw opens one popup while timer runs and can be declined or accepted',async()=>{
+   const incoming=()=>{room.drawOfferId=require('node:crypto').randomUUID();room.drawOfferedBy=guest;room.drawDeclinedBy=null;room.revision++;notify();};
+   incoming();await page.getByRole('alertdialog').waitFor();
+   assert.match(await page.getByRole('alertdialog').innerText(),/Jamie Demo offers a draw/);
+   assert.match(await page.getByRole('alertdialog').innerText(),/timer keeps running/);
+   const seconds=Number(await page.locator('.turn-clock strong').innerText().then(s=>s.replace('s','')));
+   await new Promise(r=>setTimeout(r,1200));
+   assert.ok(Number((await page.locator('.turn-clock strong').innerText()).replace('s',''))<seconds);
+   notify();notify();assert.equal(await page.getByRole('alertdialog').count(),1);
+   await page.setViewportSize({width:320,height:700});
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   await page.getByRole('button',{name:'Decline',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('.draw-offer'));assert.equal(room.phase,'Playing');
+   incoming();await page.getByRole('alertdialog').waitFor();await page.getByRole('alertdialog').getByRole('button',{name:'Accept draw',exact:true}).click();await wait('.result-panel','Draw');
+   assert.equal(room.winnerId,null);assert.equal(await page.locator('.draw-offer').count(),0);
+   room.players.forEach(p=>p.rematch=false);board();room.phase='Playing';room.deadlineUtc=new Date(Date.now()+30000).toISOString();room.revision++;notify();await wait('.turn','Your turn');
+   assert.equal(await page.locator('.draw-offer').count(),0);await page.setViewportSize({width:1280,height:800});
+  });
+  await check('stale draw popup closes on match finish without declining or accepting it',async()=>{
+   room.drawOfferId=require('node:crypto').randomUUID();room.drawOfferedBy=guest;room.revision++;notify();await page.getByRole('alertdialog').waitFor();const count=commands.length;
+   room.phase='Finished';room.drawOfferId=null;room.drawOfferedBy=null;room.winnerId=guest;room.outcome='Win';room.deadlineUtc=null;room.revision++;notify();
+   await page.waitForFunction(()=>!document.querySelector('[role=alertdialog]'));assert.equal(commands.length,count);
+   board();room.phase='Playing';room.deadlineUtc=new Date(Date.now()+30000).toISOString();room.revision++;notify();await wait('.turn','Your turn');
+  });
   await check('mobile dock moves above the visual keyboard viewport',async()=>{await page.setViewportSize({width:375,height:700});await page.evaluate(()=>{Object.defineProperty(visualViewport,'height',{configurable:true,get:()=>450});visualViewport.dispatchEvent(new Event('resize'));});await new Promise(r=>setTimeout(r,100));const input=await page.locator('#duel-search').boundingBox();assert.ok(input.y+input.height<=451);});
   await check('guest header shows account actions and remains usable on narrow screens',async()=>{
    const guestContext=await browser.newContext({viewport:{width:1280,height:800},extraHTTPHeaders:{'x-fixture-guest':'1'}});
